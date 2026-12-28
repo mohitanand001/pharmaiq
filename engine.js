@@ -88,5 +88,56 @@ function multiRank(b,overrides={},weights=priorityPresets.Balanced){
    return {...v,scores,score,recommendable,rankingReason:!v.eligible?v.reason:total===0?'Set at least one priority':v.id!=='none'&&v.net<=0?'No positive net benefit':''};
  }).sort((a,b)=>Number(b.recommendable)-Number(a.recommendable)||Number(b.eligible)-Number(a.eligible)||b.score-a.score||b.net-a.net);
 }
-root.PharmaEngine={AS_OF,warehouses,batches,dateAt,risk,options,evaluate,ranked,best,priorityPresets,decisionScores,multiRank};
+// Separate synthetic consolidation fixture. Profiles are product-specific inputs.
+const cargo=[
+ {id:'SIM-A',name:'Demo tablet A',profile:'Room-condition profile',min:15,max:25,group:'General',verified:true,cartons:30,packsPerCarton:10,atRisk:300,demand:300,cost:25,handling:10,days:30},
+ {id:'SIM-B',name:'Demo capsule B',profile:'Room-condition profile',min:15,max:25,group:'General',verified:true,cartons:20,packsPerCarton:12,atRisk:240,demand:240,cost:65,handling:10,days:24},
+ {id:'SIM-C',name:'Demo vial C',profile:'Chilled profile',min:2,max:8,group:'Chilled',verified:true,cartons:18,packsPerCarton:5,atRisk:90,demand:90,cost:120,handling:25,days:20},
+ {id:'SIM-D',name:'Demo vial D',profile:'Chilled profile',min:2,max:8,group:'Chilled',verified:true,cartons:12,packsPerCarton:10,atRisk:120,demand:120,cost:80,handling:25,days:18},
+ {id:'SIM-E',name:'Demo product E',profile:'Unverified profile',min:null,max:null,group:'Unknown',verified:false,cartons:8,packsPerCarton:10,atRisk:80,demand:80,cost:35,handling:10,days:15}
+];
+const vehicles=[
+ {id:'standard',name:'Qualified room-condition vehicle',fixed:900,days:2,compartments:[{id:'Room',min:18,max:24,group:'General',capacity:60,qualified:true}]},
+ {id:'chilled',name:'Qualified chilled vehicle',fixed:2200,days:3,compartments:[{id:'Chilled',min:3,max:7,group:'Chilled',capacity:35,qualified:true}]},
+ {id:'dual',name:'Qualified dual-compartment vehicle',fixed:3200,days:2,compartments:[{id:'Room',min:18,max:24,group:'General',capacity:60,qualified:true},{id:'Chilled',min:3,max:7,group:'Chilled',capacity:35,qualified:true}]}
+];
+function fitReason(item,vehicle,comp){
+ if(!item.verified||!Number.isFinite(item.min)||!Number.isFinite(item.max))return 'Storage profile unverified';
+ if(vehicle.available===false)return 'Vehicle unavailable';
+ if(vehicle.days>=item.days)return 'Arrival misses selling window';
+ if(!comp.qualified)return 'Compartment not qualified';
+ if(comp.min<item.min||comp.max>item.max)return 'Temperature range incompatible';
+ if(comp.group!==item.group)return 'Segregation group incompatible';
+ return '';
+}
+function shipmentPlan(vehicle,items,alternatives=vehicles){
+ const caps=vehicle.compartments.map(c=>c.capacity);
+ let best={items:[],cost:0,gross:0,net:0,handling:0,fixed:0,assignments:[]};
+ function visit(i,chosen,handling,gross,assignments){
+   if(i===items.length){
+     const fixed=chosen.length?vehicle.fixed:0,cost=fixed+handling,net=gross-cost;
+     if(net>best.net||(net===best.net&&chosen.length>best.items.length))
+       best={items:[...chosen],handling,gross,fixed,cost,net,assignments:[...assignments]};
+     return;
+   }
+   const item=items[i],qty=item.cartons;
+   visit(i+1,chosen,handling,gross,assignments);
+   if(!Number.isInteger(qty)||qty<=0||qty*item.packsPerCarton>item.atRisk)return;
+   vehicle.compartments.forEach((c,j)=>{
+     if(fitReason(item,vehicle,c)||caps[j]<qty)return;
+     caps[j]-=qty;
+     const recovered=Math.min(qty*item.packsPerCarton,Math.max(0,item.demand));
+     visit(i+1,[...chosen,item],handling+qty*item.handling,gross+recovered*item.cost,[...assignments,{id:item.id,compartment:c.id,recovered}]);
+     caps[j]+=qty;
+   });
+ }
+ visit(0,[],0,0,[]);
+ const separate=best.items.reduce((sum,item)=>{
+   const costs=alternatives.filter(v=>v.compartments.some(c=>!fitReason(item,v,c)&&c.capacity>=item.cartons)).map(v=>v.fixed+item.cartons*item.handling);
+   return sum+(costs.length?Math.min(...costs):0);
+ },0);
+ return {...best,vehicle,separate,savings:separate-best.cost};
+}
+function shipmentPlans(items=cargo,customVehicles=vehicles){return customVehicles.map(v=>shipmentPlan(v,items,customVehicles)).sort((a,b)=>b.net-a.net)}
+root.PharmaEngine={AS_OF,warehouses,batches,dateAt,risk,options,evaluate,ranked,best,priorityPresets,decisionScores,multiRank,cargo,vehicles,fitReason,shipmentPlan,shipmentPlans};
 })(typeof window!=='undefined'?window:globalThis);

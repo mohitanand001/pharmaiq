@@ -30,7 +30,8 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const money=n=>'₹'+Math.round(n).toLocaleString('en-IN');
 const num=n=>Number(n).toLocaleString('en-IN');
 const fmtDate=s=>new Date(s+'T12:00:00Z').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'});
-const pages=[['Start here',[['Product tour','spark']]],['Intelligence',[['Expiry intelligence','focus'],['Inventory','box'],['Warehouses','warehouse']]],['Workspace',[['Decision drafts','file'],['Reports','chart']]],['System',[['Settings','settings']]]];
+const pages=[['Start here',[['Product tour','spark']]],['Intelligence',[['Expiry intelligence','focus'],['Inventory','box'],['Warehouses','warehouse'],['Shipment planner','truck']]],['Workspace',[['Decision drafts','file'],['Reports','chart']]],['System',[['Settings','settings']]]];
+let cargoSelected=new Set(E.cargo.map(c=>c.id)),vehicleChoice='Auto',vehicleEdits={},plannerDetails=false;
 let priority='Balanced',weights={...E.priorityPresets.Balanced},optionChanges={},weightsOpen=false;
 let current='Product tour',warehouse='All warehouses',horizon=90,search='',sort='Exposure',menu=false,drawer=null,selected='scheduled',changes={},drafts=[];
 try{drafts=JSON.parse(localStorage.getItem('pharmaiq-drafts-v1'))||[]}catch{}
@@ -97,6 +98,45 @@ function dashboard(){
 }
 function inventory(){let rows=filtered();return head('Inventory register','Inspect synthetic product batches and their current location.','Workspace inventory')+filters()+metrics(rows)+`<section class="panel tablepanel"><div class="panelhead"><h2>Batch inventory</h2><span class="sub">${rows.length} records</span></div>${table(rows)}</section>`}
 function warehouses(){return head('Warehouse network','Compare expiry exposure across the four demo locations.','Network view')+`<div class="cards3">${E.warehouses.map(w=>{let r=E.batches.filter(b=>b.warehouse===w).map(E.risk);return `<section class="panel"><div class="panelhead"><span class="metric-icon">${icon('warehouse')}</span><span class="status good"><i></i> Demo location</span></div><h2>${w}</h2><p class="sub">${r.length} batch records · ${num(r.reduce((a,b)=>a+b.packs,0))} packs</p><div class="listrow"><span>Projected exposure</span><b>${money(r.reduce((a,b)=>a+b.exposure,0))}</b></div><button class="textbtn" data-warehouse="${w}">View location ${icon('arrow',15)}</button></section>`}).join('')}</div>`}
+function plannerVehicles(){return E.vehicles.map(v=>({...v,...vehicleEdits[v.id],compartments:v.compartments.map(c=>({...c,capacity:vehicleEdits[v.id]?.capacities?.[c.id]??c.capacity}))}))}
+function shipmentPlanner(){
+ let items=E.cargo.filter(c=>cargoSelected.has(c.id)),vehicles=plannerVehicles(),plans=E.shipmentPlans(items,vehicles);
+ let plan=vehicleChoice==='Auto'?plans[0]:plans.find(p=>p.vehicle.id===vehicleChoice)||plans[0],v=plan.vehicle;
+ const included=new Set(plan.items.map(c=>c.id)),assign=new Map(plan.assignments.map(a=>[a.id,a]));
+ function reason(c){
+  const fits=v.compartments.filter(comp=>!E.fitReason(c,v,comp));
+  if(!fits.length)return [...new Set(v.compartments.map(comp=>E.fitReason(c,v,comp)))].join(' · ');
+  if(fits.every(comp=>comp.capacity<c.cartons))return 'Compartment capacity too small';
+  return 'Not included in the best feasible bundle';
+ }
+ return head('Shipment planner','Compare shared transport for several batches on one warehouse route.','Network planning')+
+ `<div class="lane-banner"><div><div class="eyebrow">Demo route</div><h2>Bengaluru <span>→</span> Mysuru</h2><p>One direct trip · synthetic product profiles and costs</p></div><span class="lane-icon">${icon('truck',27)}</span></div>
+ <div class="planner-layout"><section class="panel planner-cargo"><div class="panelhead"><div><h2>Candidate batches</h2><p class="sub">Select batches to consider for the shared trip.</p></div></div>
+ ${E.cargo.map(c=>`<label class="cargo-row"><input type="checkbox" data-cargo="${c.id}" ${cargoSelected.has(c.id)?'checked':''}><span><b>${esc(c.name)}</b><small>${c.id} · ${c.cartons} cartons · ${c.packsPerCarton} packs/carton</small><em class="${c.verified?'profile-tag':'profile-tag unknown'}">${c.verified?c.profile+' · '+c.min+'–'+c.max+'°C':'Profile unverified'}</em></span></label>`).join('')}
+ </section>
+ <section class="panel plan-summary"><div class="eyebrow">Consolidated plan</div><h2>${v.name}</h2><p class="sub">${plan.items.length} of ${items.length} selected batches included · ${v.days} days transit</p>
+ <div class="plan-value"><span>Projected net benefit</span><strong>${money(plan.net)}</strong></div>
+ <div class="listrow"><span>Gross recovery</span><b>${money(plan.gross)}</b></div><div class="listrow"><span>Shared trip cost</span><b>${money(plan.fixed)}</b></div><div class="listrow"><span>Handling</span><b>${money(plan.handling)}</b></div>
+ <div class="listrow"><span>Separate trips for these batches</span><b>${money(plan.separate)}</b></div><div class="listrow"><span>Transport cost reduction</span><b>${money(plan.savings)}</b></div>
+ <div class="compartments">${v.compartments.map(c=>{let used=plan.assignments.filter(a=>a.compartment===c.id).reduce((n,a)=>n+E.cargo.find(i=>i.id===a.id).cartons,0);return `<div><div class="barlabel"><span>${c.id} compartment</span><b>${used}/${c.capacity} cartons</b></div><div class="track"><div class="bar" style="width:${c.capacity?Math.min(100,100*used/c.capacity):0}%"></div></div><small>${c.min}–${c.max}°C · ${c.qualified?'Qualified':'Unqualified'}</small></div>`}).join('')}</div>
+ </section></div>
+ <section class="panel plan-options"><div class="panelhead"><div><h2>Compare vehicle plans</h2><p class="sub">Each plan includes the most valuable feasible subset of your selected batches.</p></div></div>
+ ${plans.map(p=>`<button class="option ${v.id===p.vehicle.id?'selected':''}" data-vehicle="${p.vehicle.id}"><span class="optionline"><span>${p.vehicle.name}</span><b>${money(p.net)}</b></span><small>${p.items.length} batches · ${money(p.cost)} total cost ${p===plans[0]&&p.net>0?'· Highest net benefit':''}</small></button>`).join('')}
+ <button class="textbtn" data-act="plan-auto">Use highest net benefit</button></section>
+ <section class="panel plan-options"><h2>Why each batch fits</h2>
+ ${items.map(c=>`<div class="listrow"><div><b>${c.name}</b><p class="sub">${included.has(c.id)?'Assigned to '+assign.get(c.id).compartment+' compartment':esc(reason(c))}</p></div><span class="status ${included.has(c.id)?'good':'high'}"><i></i>${included.has(c.id)?'Included':'Excluded'}</span></div>`).join('')||'<p class="empty">Select a batch to evaluate a plan.</p>'}
+ <details class="planner-settings" ${plannerDetails?'open':''}><summary>Adjust vehicle assumptions</summary><p class="sub">Changes apply to this demo session.</p>
+ <div class="formgrid"><label class="formlabel">Vehicle<select class="field" id="vehicle-edit">${vehicles.map(x=>`<option value="${x.id}" ${x.id===v.id?'selected':''}>${x.name}</option>`).join('')}</select></label>
+ <label class="formlabel">Fixed trip cost (₹)<input class="field vehicle-field" type="number" min="0" step="100" data-vkey="fixed" value="${v.fixed}"></label>
+ <label class="formlabel">Transit days<input class="field vehicle-field" type="number" min="1" max="90" step="1" data-vkey="days" value="${v.days}"></label>
+ ${v.compartments.map(c=>`<label class="formlabel">${c.id} capacity (cartons)<input class="field vehicle-field" type="number" min="0" max="10000" step="1" data-cap="${c.id}" value="${c.capacity}"></label>`).join('')}
+ <label class="formlabel">Availability<select class="field vehicle-field" data-vkey="available"><option value="true" ${v.available!==false?'selected':''}>Available</option><option value="false" ${v.available===false?'selected':''}>Unavailable</option></select></label></div>
+ <button class="btn" data-act="plan-reset">Reset vehicle assumptions</button></details></section>
+ <section class="panel plan-guide"><div class="eyebrow">How suitability is determined</div><h2>Read the product profile first</h2>
+ <p>Each product and batch needs verified storage limits, handling and segregation requirements. A vehicle compartment must be qualified for those requirements, have space and arrive before the last acceptable sale date. Missing or incompatible profiles block inclusion.</p>
+ <p>Several batches can share a trip when each fits a qualified compartment. This example uses separate room-condition and chilled compartments. The shared trip cost is counted once, with handling added per carton. The comparison assumes all recovered packs can sell at the destination.</p>
+ <p class="sub">All profiles, vehicle capabilities and costs are fictional. Verify manufacturer instructions and applicable requirements with a qualified distribution team before real use. Reference context <a href="https://www.who.int/publications/m/item/trs-1025-annex-7/" target="_blank" rel="noopener">WHO good storage and distribution practices</a>.</p></section>`;
+}
 function draftPage(){return head('Decision drafts','Review locally saved proposals. No stock is moved or returned.','Decision workspace')+`<section class="panel"><div class="panelhead"><h2>Saved proposals</h2><span class="sub">${drafts.length} drafts</span></div>${drafts.map((d,i)=>`<div class="listrow"><div><h3>${esc(d.batch)} · ${esc(d.label)}</h3><p class="sub">${num(d.qty)} packs · ${money(d.net)} projected net · ${esc(d.status)}</p>${d.reason?`<p class="sub">${esc(d.reason)}</p>`:''}</div><button class="btn" data-draft="${i}">Review</button></div>`).join('')||'<div class="empty">No drafts yet. Explore a batch and save a proposal.</div>'}</section>`}
 function reports(){return head('Reports','Export a reproducible view of the synthetic expiry register.','Workspace reports')+filters()+metrics(filtered())+`<section class="panel"><h2>Expiry exposure report</h2><p class="sub">CSV includes batch, warehouse, eligible packs, projected sold and unsold, acquisition cost and exposure. Filters above apply.</p><div class="drawerfoot"><button class="btn primary" data-act="export">${icon('download',16)} Download report</button></div></section>`}
 function settings(){return head('Demo settings','Manage this browser’s local demo state.','System')+`<section class="panel"><h2>Workspace configuration</h2><div class="listrow"><span>Workspace</span><b>Shree Pharma Distributors</b></div><div class="listrow"><span>Data source</span><b>Synthetic fixture</b></div><div class="listrow"><span>Storage</span><b>This browser only</b></div><div class="listrow"><span>Demo as-of date</span><b>${fmtDate(E.AS_OF)}</b></div><div class="drawerfoot"><button class="btn" data-act="reset">Reset local drafts</button></div></section>`}
@@ -267,7 +307,7 @@ function tour(){
 }
 function tourExit(){try{sessionStorage.setItem('pharmaiq-tour-seen','1')}catch{}go('Expiry intelligence')}
 
-function render(){let body=current==='Product tour'?tour():current==='Expiry intelligence'?dashboard():current==='Inventory'?inventory():current==='Warehouses'?warehouses():current==='Decision drafts'?draftPage():current==='Reports'?reports():settings();document.getElementById('app').innerHTML=`<div class="layout">${sidebar()}<main class="main">${topbar()}<div class="content">${body}</div></main></div>`}
+function render(){let body=current==='Product tour'?tour():current==='Expiry intelligence'?dashboard():current==='Inventory'?inventory():current==='Warehouses'?warehouses():current==='Shipment planner'?shipmentPlanner():current==='Decision drafts'?draftPage():current==='Reports'?reports():settings();document.getElementById('app').innerHTML=`<div class="layout">${sidebar()}<main class="main">${topbar()}<div class="content">${body}</div></main></div>`}
 function openBatch(id){drawer={type:'batch',id};let b=E.batches.find(x=>x.id===id);if(!b)return close();selected=E.best(b).id;changes={};optionChanges={};priority='Balanced';weights={...E.priorityPresets.Balanced};weightsOpen=false;showDrawer()}
 function close(){drawer=null;document.getElementById('overlay').innerHTML='';document.body.style.overflow=''}
 function wrap(html,kind='drawer'){document.getElementById('overlay').innerHTML=`<div class="overlay"><section class="${kind}" role="dialog" aria-modal="true" aria-label="${kind==='drawer'?'Decision details':'Workspace dialog'}">${html}</section></div>`;document.body.style.overflow='hidden'}
@@ -319,12 +359,15 @@ document.addEventListener('click',e=>{
 let el=e.target.closest('button');if(!el){if(e.target.classList.contains('overlay'))close();return}
 let d=el.dataset;
 if(d.go)return go(d.go);
+if(d.vehicle){vehicleChoice=d.vehicle;render();return}
 if(d.step!==undefined){tourStep=Number(d.step);render();window.scrollTo(0,0);return}
 if(d.batch)return openBatch(d.batch);
 if(d.warehouse){go('Inventory');warehouse=d.warehouse;render();return}
 if(d.opt){selected=d.opt;changes=optionChanges[selected]||{};showDrawer();return}
 if(d.draft!==undefined)return reviewDraft(Number(d.draft));
 switch(d.act){
+case 'plan-auto':vehicleChoice='Auto';render();break;
+case 'plan-reset':vehicleEdits={};vehicleChoice='Auto';plannerDetails=true;render();toast('Vehicle assumptions reset.');break;
 case 'tour-next':tourStep=Math.min(tourSteps.length-1,tourStep+1);render();window.scrollTo(0,0);break;
 case 'tour-back':tourStep=Math.max(0,tourStep-1);render();window.scrollTo(0,0);break;
 case 'tour-exit':tourExit();break;
@@ -339,7 +382,15 @@ case 'doreset':drafts=[];persist();close();render();toast('Local drafts cleared.
 case 'approve':case 'reject':{let reason=document.getElementById('reason').value.trim();if(!reason){toast('Enter a review reason first.');break}let dft=drafts[drawer.index];dft.status=d.act==='approve'?'Approved draft':'Rejected';dft.reason=reason;persist();close();render();toast('Review recorded locally.');break}
 }
 });
-document.addEventListener('change',e=>{let t=e.target;if(t.id==='priority-preset'){priority=t.value;if(priority!=='Custom')weights={...E.priorityPresets[priority]};showDrawer()}else if(t.dataset.weight){weights={...weights,[t.dataset.weight]:Number(t.value)};priority='Custom';weightsOpen=true;showDrawer()}else if(t.id==='warehouse'){warehouse=t.value;render()}else if(t.id==='horizon'){horizon=Number(t.value);render()}else if(t.id==='sort'){sort=t.value;render()}else if(t.classList.contains('whatif')){let k=t.dataset.key;changes={...changes,[k]:t.type==='number'?(t.value===''?NaN:Number(t.value)):t.value==='true'};optionChanges[selected]=changes;showDrawer()}});
+document.addEventListener('change',e=>{let t=e.target;if(t.dataset.cargo){if(t.checked)cargoSelected.add(t.dataset.cargo);else cargoSelected.delete(t.dataset.cargo);render();return}
+if(t.id==='vehicle-edit'){vehicleChoice=t.value;plannerDetails=true;render();return}
+if(t.classList.contains('vehicle-field')){let details=document.querySelector('.planner-settings');plannerDetails=!!details?.open;
+let id=document.getElementById('vehicle-edit').value,ed={...(vehicleEdits[id]||{})};
+if(t.dataset.cap){let n=Number(t.value);if(!Number.isInteger(n)||n<0||n>10000){toast('Enter a valid carton capacity.');render();return}ed.capacities={...ed.capacities,[t.dataset.cap]:n}}
+else if(t.dataset.vkey==='available')ed.available=t.value==='true';
+else{let n=Number(t.value),k=t.dataset.vkey;if(t.value===''||!Number.isFinite(n)||n<0||(k==='days'&&(!Number.isInteger(n)||n<1||n>90))){toast('Enter a valid vehicle value.');render();return}ed[k]=n}
+vehicleEdits[id]=ed;render();return}
+if(t.id==='priority-preset'){priority=t.value;if(priority!=='Custom')weights={...E.priorityPresets[priority]};showDrawer()}else if(t.dataset.weight){weights={...weights,[t.dataset.weight]:Number(t.value)};priority='Custom';weightsOpen=true;showDrawer()}else if(t.id==='warehouse'){warehouse=t.value;render()}else if(t.id==='horizon'){horizon=Number(t.value);render()}else if(t.id==='sort'){sort=t.value;render()}else if(t.classList.contains('whatif')){let k=t.dataset.key;changes={...changes,[k]:t.type==='number'?(t.value===''?NaN:Number(t.value)):t.value==='true'};optionChanges[selected]=changes;showDrawer()}});
 document.addEventListener('input',e=>{if(e.target.id==='searchinput')searchResults(e.target.value);if(e.target.dataset.weight){let out=document.getElementById('weight-'+e.target.dataset.weight);if(out)out.textContent=e.target.value}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){close();if(menu){menu=false;render()}}if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();searchModal()}});
 render();

@@ -12,6 +12,7 @@ Open `index.html` in a browser, or serve this directory with `python3 -m http.se
 - Start with a six-chapter illustrated product tour covering the problem, challenges, approach and projected savings. Reopen it from the sidebar.
 - Filter by warehouse and expiry horizon, inspect batches and compare independent what-if scenarios.
 - Compare feasible options using adjustable financial, expiry, time, service and evidence weights. Scores and evidence assumptions are illustrative.
+- Explore the shipment planner to compare qualified vehicle compartments, shared capacity and consolidated versus separate trip costs. All transport profiles are fictional.
 - Save and review drafts in browser local storage. No stock is moved, orders placed or external systems contacted.
 - Export the current filtered register as CSV.
 - All calculations run in `engine.js`. Forecasts are simple illustrative daily rates, and options are evaluated independently. The fixture has no competing source batches. Real forecasting, global capacity allocation, authentication, ERP integration and GenAI are future work.

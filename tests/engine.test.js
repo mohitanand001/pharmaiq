@@ -59,3 +59,24 @@ test('editable evidence and option assumptions affect scores',()=>{
  assert.ok(b.score<a.score);
  assert.equal(E.multiRank(primary,{scheduled:{evidence:101}}).find(r=>r.id==='scheduled').eligible,false);
 });
+test('consolidation uses qualified compartments and charges a shared trip once',()=>{
+ const plans=E.shipmentPlans(),best=plans[0];
+ assert.equal(best.vehicle.id,'dual');
+ assert.equal(best.items.length,4);
+ assert.equal(best.gross,43500);
+ assert.equal(best.cost,4450);
+ assert.equal(best.net,39050);
+ assert.equal(best.separate,7450);
+ assert.equal(best.savings,3000);
+ assert.ok(!best.items.some(i=>i.id==='SIM-E'));
+ assert.equal(best.assignments.find(a=>a.id==='SIM-C').compartment,'Chilled');
+});
+test('capacity, availability, temperature and deadlines constrain bundles',()=>{
+ const dual=structuredClone(E.vehicles[2]);
+ dual.compartments[1].capacity=0;
+ assert.equal(E.shipmentPlan(dual,E.cargo).items.length,2);
+ dual.available=false;
+ assert.equal(E.shipmentPlan(dual,E.cargo).items.length,0);
+ assert.match(E.fitReason(E.cargo[2],E.vehicles[0],E.vehicles[0].compartments[0]),/Temperature/);
+ assert.match(E.fitReason({...E.cargo[0],days:2},E.vehicles[0],E.vehicles[0].compartments[0]),/window/);
+});

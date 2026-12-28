@@ -96,3 +96,17 @@
 .rank-track,.score-track{display:block;height:6px;background:#e1e9df;border-radius:5px;overflow:hidden}.rank-track i,.score-track i{display:block;height:100%;background:#439372;border-radius:5px}
 .score-breakdown{border-top:1px solid var(--line);padding-top:10px}.score-breakdown h3{margin-bottom:8px}
 .score-row{display:grid;grid-template-columns:115px 1fr 25px;font-size:11px;color:var(--muted);margin:6px 0}.score-row b{text-align:right;color:var(--ink)}
+/* Consolidated shipment planning */
+.lane-banner{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:20px 23px;border:1px solid #c6dcc8;border-radius:17px;background:linear-gradient(115deg,#e9f3e0,#d6ebd9);margin-bottom:16px}
+.lane-banner h2{font-family:Georgia,serif;font-size:clamp(24px,2.5vw,38px);font-weight:500;letter-spacing:-1.2px}.lane-banner h2 span{color:#408669}.lane-banner p{font-size:12px;color:#526a58;margin-top:3px}
+.lane-icon{width:48px;height:48px;display:grid;place-items:center;border:1px solid #b1d2b9;border-radius:14px;color:var(--teal-dark);background:#f4faee}
+.planner-layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(270px,.9fr);gap:15px}
+.cargo-row{display:flex;align-items:flex-start;gap:11px;padding:12px 0;border-top:1px solid var(--line);cursor:pointer}
+.cargo-row input{accent-color:var(--teal);margin-top:4px;width:16px;height:16px;flex:none}.cargo-row b,.cargo-row small{display:block}.cargo-row small{font-size:11px;color:var(--muted);margin:3px 0}
+.profile-tag{display:inline-block;font-size:10px;font-style:normal;font-weight:680;color:var(--teal-dark);background:var(--mint);border-radius:12px;padding:3px 8px}.profile-tag.unknown{color:var(--amber);background:var(--sand)}
+.plan-summary{background:#fbfdf7}.plan-summary h2{font-family:Georgia,serif;font-weight:500;font-size:25px;letter-spacing:-.8px}
+.plan-value{border:1px solid #c7dfcb;background:#e5f2df;border-radius:12px;padding:13px;margin:14px 0}.plan-value span,.plan-value strong{display:block}.plan-value span{font-size:11px;color:#526b58}.plan-value strong{font-size:29px;letter-spacing:-1px;color:var(--teal-dark)}
+.compartments{display:grid;gap:12px;margin-top:15px}.compartments small{font-size:11px;color:var(--muted)}.compartments .bar{background:#569778}
+.plan-options,.plan-guide,.planner-settings{margin-top:15px}.plan-guide p{font-size:14px;line-height:1.65;color:#496052;margin-top:8px}.plan-guide a{color:var(--teal-dark)}
+.planner-settings{padding:14px 17px;border:1px solid var(--line);border-radius:13px;background:#fff}.planner-settings summary{cursor:pointer;font-weight:700;color:var(--teal-dark)}.planner-settings .formgrid{margin:12px 0}
+@media(max-width:750px){.planner-layout{grid-template-columns:1fr}}
