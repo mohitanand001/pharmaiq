@@ -31,6 +31,7 @@ function evaluate(b,o,change={}){
  const fail=reason=>({...result,eligible:false,reason});
  if(!Number.isFinite(b.cost)||b.cost<=0||!Number.isFinite(b.daily)||b.daily<0)return fail('Missing cost or demand evidence');
  if(!Number.isInteger(v.qty)||v.qty<=0)return fail('Enter a positive whole-pack quantity');
+ if(v.evidence!==undefined&&(!Number.isFinite(v.evidence)||v.evidence<0||v.evidence>100))return fail('Evidence score must be between 0 and 100');
  if(!Number.isFinite(v.cost)||v.cost<0||!Number.isFinite(v.transit)||v.transit<0||!Number.isFinite(v.capacity)||v.capacity<0)return fail('Invalid cost, transit or capacity');
  if(v.qty>base.unsold)return fail('Quantity exceeds source surplus');
  if(v.qty>v.capacity)return fail('Insufficient capacity');
@@ -54,5 +55,38 @@ function evaluate(b,o,change={}){
 }
 function ranked(b){return options(b).map(o=>evaluate(b,o)).sort((a,b)=>Number(b.eligible)-Number(a.eligible)||b.net-a.net)}
 function best(b){return ranked(b).find(o=>o.eligible&&o.net>0)||evaluate(b,options(b)[0])}
-root.PharmaEngine={AS_OF,warehouses,batches,dateAt,risk,options,evaluate,ranked,best};
+// Multi-objective decision support. Scores are illustrative, not probabilities.
+const priorityPresets={
+ Balanced:{financial:30,expiry:25,time:15,service:20,evidence:10},
+ Finance:{financial:60,expiry:20,time:5,service:5,evidence:10},
+ Operations:{financial:15,expiry:15,time:35,service:25,evidence:10},
+ Inventory:{financial:20,expiry:45,time:10,service:15,evidence:10}
+};
+const evidenceAssumptions={none:50,scheduled:80,third:70,dedicated:85,return:75};
+const clamp=n=>Math.max(0,Math.min(100,n));
+function decisionScores(b,v){
+ const base=risk(b);
+ const isNone=v.id==='none';
+ const evidence=v.evidence===undefined?evidenceAssumptions[v.id]:v.evidence;
+ return {
+   financial:isNone?0:clamp(base.exposure>0?100*v.net/base.exposure:0),
+   expiry:isNone?0:clamp(base.unsold>0?100*v.recovered/base.unsold:0),
+   time:isNone?50:clamp(100*(1-v.transit/Math.max(1,b.days))),
+   service:isNone||v.type==='Return'?50:clamp(50+50*v.recovered/Math.max(1,v.qty)),
+   evidence:Number.isFinite(evidence)?clamp(evidence):0
+ };
+}
+function multiRank(b,overrides={},weights=priorityPresets.Balanced){
+ const keys=Object.keys(priorityPresets.Balanced);
+ const w=Object.fromEntries(keys.map(k=>[k,Number.isFinite(weights[k])?Math.max(0,weights[k]):0]));
+ const total=keys.reduce((a,k)=>a+w[k],0);
+ return options(b).map(o=>{
+   const v=evaluate(b,o,overrides[o.id]||{});
+   const scores=decisionScores(b,v);
+   const score=v.eligible&&total>0?keys.reduce((a,k)=>a+scores[k]*w[k],0)/total:0;
+   const recommendable=v.eligible&&total>0&&(v.id==='none'||v.net>0);
+   return {...v,scores,score,recommendable,rankingReason:!v.eligible?v.reason:total===0?'Set at least one priority':v.id!=='none'&&v.net<=0?'No positive net benefit':''};
+ }).sort((a,b)=>Number(b.recommendable)-Number(a.recommendable)||Number(b.eligible)-Number(a.eligible)||b.score-a.score||b.net-a.net);
+}
+root.PharmaEngine={AS_OF,warehouses,batches,dateAt,risk,options,evaluate,ranked,best,priorityPresets,decisionScores,multiRank};
 })(typeof window!=='undefined'?window:globalThis);

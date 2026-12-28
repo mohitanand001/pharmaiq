@@ -31,6 +31,7 @@ const money=n=>'₹'+Math.round(n).toLocaleString('en-IN');
 const num=n=>Number(n).toLocaleString('en-IN');
 const fmtDate=s=>new Date(s+'T12:00:00Z').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'});
 const pages=[['Start here',[['Product tour','spark']]],['Intelligence',[['Expiry intelligence','focus'],['Inventory','box'],['Warehouses','warehouse']]],['Workspace',[['Decision drafts','file'],['Reports','chart']]],['System',[['Settings','settings']]]];
+let priority='Balanced',weights={...E.priorityPresets.Balanced},optionChanges={},weightsOpen=false;
 let current='Product tour',warehouse='All warehouses',horizon=90,search='',sort='Exposure',menu=false,drawer=null,selected='scheduled',changes={},drafts=[];
 try{drafts=JSON.parse(localStorage.getItem('pharmaiq-drafts-v1'))||[]}catch{}
 try{if(sessionStorage.getItem('pharmaiq-tour-seen'))current='Expiry intelligence'}catch{}
@@ -176,7 +177,8 @@ function tourLessons(step){
  ],'Example · When to reject an option','If only 200 shipment spaces remain, a 500-pack transfer is ineligible. You can test a smaller quantity in the comparison panel. If the arrival is too late or the storage conditions are incompatible, the option is ineligible even when the estimated financial benefit looks attractive.'],
  ['03','Compare recovery and costs',[
  'Gross recovery is the acquisition value of stock expected to avoid expiry, or the expected supplier credit for a return. Incremental cost is the additional expense caused by the action, such as freight, handling or return fees. Net potential benefit is gross recovery minus those costs.',
- 'The team can adjust quantities, costs and assumptions in the comparison panel. A draft records a proposal for human review in this browser. Approval in the demo does not dispatch stock, place an order or contact a supplier.'
+ 'The team can adjust quantities, costs and assumptions in the comparison panel. A draft records a proposal for human review in this browser. Approval in the demo does not dispatch stock, place an order or contact a supplier.',
+ 'The decision panel also compares financial benefit, expiry reduction, speed, service impact and evidence quality. Choose a Finance, Operations, Inventory or Balanced perspective, or adjust the weights. A weight controls how much a dimension contributes to the combined score. The panel shows individual scores so the ranking can be inspected.'
  ],'Example · Select the best feasible option','The scheduled shipment projects ₹12,500 − ₹600 = ₹11,900. Third-party transport at ₹1,800 gives ₹10,700, while dedicated transport at ₹5,300 gives ₹7,200. A full-credit return costing ₹1,000 gives ₹11,500. Under these assumptions, the scheduled shipment ranks first. If all feasible options cost more than they recover, keeping the stock in place may be preferable.']
  ],
  [
@@ -266,30 +268,50 @@ function tour(){
 function tourExit(){try{sessionStorage.setItem('pharmaiq-tour-seen','1')}catch{}go('Expiry intelligence')}
 
 function render(){let body=current==='Product tour'?tour():current==='Expiry intelligence'?dashboard():current==='Inventory'?inventory():current==='Warehouses'?warehouses():current==='Decision drafts'?draftPage():current==='Reports'?reports():settings();document.getElementById('app').innerHTML=`<div class="layout">${sidebar()}<main class="main">${topbar()}<div class="content">${body}</div></main></div>`}
-function openBatch(id){drawer={type:'batch',id};let b=E.batches.find(x=>x.id===id);if(!b)return close();selected=E.best(b).id;changes={};showDrawer()}
+function openBatch(id){drawer={type:'batch',id};let b=E.batches.find(x=>x.id===id);if(!b)return close();selected=E.best(b).id;changes={};optionChanges={};priority='Balanced';weights={...E.priorityPresets.Balanced};weightsOpen=false;showDrawer()}
 function close(){drawer=null;document.getElementById('overlay').innerHTML='';document.body.style.overflow=''}
 function wrap(html,kind='drawer'){document.getElementById('overlay').innerHTML=`<div class="overlay"><section class="${kind}" role="dialog" aria-modal="true" aria-label="${kind==='drawer'?'Decision details':'Workspace dialog'}">${html}</section></div>`;document.body.style.overflow='hidden'}
 function closeButton(){return `<button class="iconbtn" data-act="close" aria-label="Close dialog">${icon('close',17)}</button>`}
 function cell(v,l){return `<div class="detailcell"><b>${v}</b><small>${l}</small></div>`}
-function showDrawer(){let b=E.batches.find(x=>x.id===drawer.id),r=E.risk(b),opts=E.options(b),o=opts.find(x=>x.id===selected),v=E.evaluate(b,o,changes);
+const dimensions=[
+ ['financial','Financial benefit','Net benefit relative to baseline exposure.'],
+ ['expiry','Expiry reduction','Share of at-risk packs recovered.'],
+ ['time','Speed','Shorter transit scores higher relative to the selling window.'],
+ ['service','Service impact','Extra destination demand served; returns and no action are neutral.'],
+ ['evidence','Evidence quality','An editable assumption about the reliability of the inputs.']
+];
+function decisionMatrix(b){
+ const ranked=E.multiRank(b,optionChanges,weights),winner=ranked.find(r=>r.recommendable),active=ranked.find(r=>r.id===selected);
+ const weightSum=Object.values(weights).reduce((a,n)=>a+n,0);
+ return `<section class="panel decision-matrix"><div class="panelhead"><div><div class="eyebrow">Multi-objective comparison</div><h3>Balance your priorities</h3></div></div>
+ <label class="formlabel">Decision perspective<select class="field" id="priority-preset">${[...Object.keys(E.priorityPresets),'Custom'].map(k=>`<option ${priority===k?'selected':''}>${k}</option>`).join('')}</select></label>
+ <details id="priority-details" ${weightsOpen?'open':''}><summary>Adjust priority weights</summary><div class="weight-list">${dimensions.map(([k,label,desc])=>`<label class="weight-row"><span><b>${label}</b><output id="weight-${k}">${weights[k]}</output></span><input type="range" min="0" max="100" step="5" value="${weights[k]}" data-weight="${k}"><small>${desc}</small></label>`).join('')}</div></details>
+ <p class="sub matrix-help">Options must pass feasibility checks and have positive net benefit to be recommended. Scores use your relative weights on a 0–100 scale.</p>
+ <div class="rank-list">${ranked.map((r,i)=>`<button class="rank-option ${selected===r.id?'selected':''}" data-opt="${r.id}"><span class="rank-line"><b>${esc(r.label)}</b><strong>${r.eligible&&weightSum>0?Math.round(r.score)+'/100':'—'}</strong></span>
+ <span class="rank-meta">${winner?.id===r.id?'Recommended · ':''}${r.rankingReason?esc(r.rankingReason):money(r.net)+' net · '+(r.id==='none'?'baseline':r.transit+' days transit')}</span>
+ <span class="rank-track"><i style="width:${r.eligible?r.score:0}%"></i></span></button>`).join('')}</div>
+ ${active?.eligible&&weightSum>0?`<div class="score-breakdown"><h3>Selected option scores</h3>${dimensions.map(([k,label])=>`<div class="score-row"><span>${label}</span><div class="score-track"><i style="width:${active.scores[k]}%"></i></div><b>${Math.round(active.scores[k])}</b></div>`).join('')}</div>`:''}
+ <p class="sub matrix-help">Evidence scores are synthetic assumptions. No action has neutral speed and service scores. The ranking is guidance for review.</p></section>`;
+}
+function showDrawer(){let prior=document.querySelector?.('.drawer'),scroll=prior?.scrollTop||0,details=document.getElementById('priority-details');if(details)weightsOpen=details.open;let b=E.batches.find(x=>x.id===drawer.id),r=E.risk(b),opts=E.options(b),o=opts.find(x=>x.id===selected),v=E.evaluate(b,o,changes);
 let field=(key,label,val,min=0,step=1)=>`<label class="formlabel">${label}<input class="field whatif" type="number" data-key="${key}" min="${min}" step="${step}" value="${esc(val)}"></label>`;
 wrap(`<div class="drawerhead"><div><div class="eyebrow">Batch decision · ${b.id}</div><h2>${esc(b.name)}</h2><p class="sub">${b.warehouse} · ${b.days} selling days · ${money(b.cost)} / pack</p></div>${closeButton()}</div>
 <div class="detailgrid">${cell(num(r.sold),'Projected sold')}${cell(num(r.unsold),'Projected unsold')}${cell(money(r.exposure),'Gross exposure')}</div>
 <p class="sub">Baseline uses ${b.daily} packs/day for ${b.days} days, with no competing batches or incoming receipts. Synthetic, independent scenario.</p>
-<section class="panel"><h3>Compare alternatives</h3><p class="sub">Select an option to inspect its assumptions.</p>
-${opts.map(opt=>{let e=E.evaluate(b,opt);return `<button class="option ${selected===opt.id?'selected':''}" data-opt="${opt.id}"><span class="optionline"><span>${esc(opt.label)}</span><span>${e.eligible?money(e.net):'Ineligible'}</span></span><small>${e.eligible?(opt.destination||'Baseline exposure'):esc(e.reason)}</small></button>`}).join('')}</section>
+${decisionMatrix(b)}
 <section class="panel"><h3>What-if assumptions</h3>${selected==='none'?'<p class="sub">No intervention costs or recovery.</p>':`<div class="formgrid">
-${field('qty','Proposed packs',v.qty)}${field('cost','Incremental cost (₹)',v.cost,0,0.01)}${field('transit','Transit days',v.transit)}${field('capacity','Capacity (packs)',v.capacity)}
+${field('evidence','Evidence quality (0–100)',v.evidence??({scheduled:80,third:70,dedicated:85,return:75})[selected],0,1)}${field('qty','Proposed packs',v.qty)}${field('cost','Incremental cost (₹)',v.cost,0,0.01)}${field('transit','Transit days',v.transit)}${field('capacity','Capacity (packs)',v.capacity)}
 ${selected==='return'?field('credit','Credit (% of cost)',v.credit,0,0.1):field('daily','Destination packs/day',v.daily,0,0.1)+field('existing','Destination stock (packs)',v.existing)}
 </div><div class="formgrid" style="margin-top:10px">${selected==='return'?`<label class="formlabel">Return window<select class="field whatif" data-key="open"><option value="true" ${v.open?'selected':''}>Open</option><option value="false" ${!v.open?'selected':''}>Closed</option></select></label>`:`<label class="formlabel">Storage compatibility<select class="field whatif" data-key="compatible"><option value="true" ${v.compatible!==false?'selected':''}>Compatible</option><option value="false" ${v.compatible===false?'selected':''}>Incompatible</option></select></label>`}</div>`}</section>
 <section class="panel"><h3>Projected outcome</h3>${v.eligible?`<div class="listrow"><span>Recoverable packs</span><b>${num(v.recovered)}</b></div><div class="listrow"><span>Gross recovery</span><b>${money(v.gross)}</b></div><div class="listrow"><span>Incremental costs</span><b>${money(v.cost)}</b></div><div class="listrow"><span>Net potential benefit</span><b>${money(v.net)}</b></div><div class="listrow"><span>Remaining stock exposure</span><b>${money(v.residual)}</b></div>`:`<div class="notice">Ineligible · ${esc(v.reason)}</div>`}
 ${v.eligible&&v.net<0?'<div class="notice">Costs exceed projected recovery. No action is preferable.</div>':''}</section>
 <div class="notice">Independent simulation only. Capacity and demand are not reserved across proposals. No transfer or return is executed.</div>
 <div class="drawerfoot"><button class="btn" data-act="close">Close</button><button class="btn primary" data-act="save" ${!v.eligible||v.net<=0||selected==='none'?'disabled':''}>Save draft</button></div>`);
+let next=document.querySelector?.('.drawer');if(next)next.scrollTop=scroll;
 }
 function searchModal(){drawer={type:'search'};wrap(`<div class="drawerhead"><div><div class="eyebrow">Workspace search</div><h2>Find a batch</h2></div>${closeButton()}</div><input class="field" id="searchinput" placeholder="Product, batch or warehouse" style="width:100%" autocomplete="off"><div id="searchresults"></div>`,'modal');document.getElementById('searchinput').focus();searchResults('')}
 function searchResults(q){let list=E.batches.filter(b=>[b.name,b.id,b.warehouse,b.sku].join(' ').toLowerCase().includes(q.toLowerCase()));document.getElementById('searchresults').innerHTML=list.map(b=>`<button class="option" data-batch="${b.id}"><span class="optionline"><span>${esc(b.name)}</span>${icon('chevron',15)}</span><small>${b.id} · ${b.warehouse}</small></button>`).join('')||'<div class="empty">No matching batches.</div>'}
-function saveDraft(){let b=E.batches.find(x=>x.id===drawer.id),v=E.evaluate(b,E.options(b).find(o=>o.id===selected),changes);if(!v.eligible||v.net<=0||selected==='none')return;drafts.unshift({batch:b.id,label:v.label,option:selected,qty:v.qty,net:v.net,changes:{...changes},status:'Pending review',created:new Date().toISOString()});persist();close();render();toast('Draft saved in this browser.')}
+function saveDraft(){let b=E.batches.find(x=>x.id===drawer.id),v=E.evaluate(b,E.options(b).find(o=>o.id===selected),changes);if(!v.eligible||v.net<=0||selected==='none')return;drafts.unshift({batch:b.id,label:v.label,option:selected,qty:v.qty,net:v.net,changes:{...changes},priority,weights:{...weights},status:'Pending review',created:new Date().toISOString()});persist();close();render();toast('Draft saved in this browser.')}
 function reviewDraft(i){let d=drafts[i];if(!d)return;drawer={type:'review',index:i};wrap(`<div class="drawerhead"><div><div class="eyebrow">Local draft review</div><h2>${esc(d.batch)}</h2><p class="sub">${esc(d.label)} · ${num(d.qty)} packs</p></div>${closeButton()}</div><div class="detailgrid">${cell(money(d.net),'Projected net')}${cell(esc(d.status),'Review status')}</div><label class="formlabel">Review reason<input class="field" id="reason" placeholder="Add a reason" value="${esc(d.reason||'')}"></label><div class="notice">Review changes local demo status only. No stock movement occurs.</div><div class="drawerfoot"><button class="btn" data-act="reject">Reject</button><button class="btn primary" data-act="approve">Approve draft</button></div>`,'modal');}
 function exportCSV(){let rows=filtered();let csv=[['Batch','SKU','Product','Warehouse','Days','Packs','Projected sold','Projected unsold','Cost INR per pack','Exposure INR','As of'],...rows.map(b=>[b.id,b.sku,b.name,b.warehouse,b.days,b.packs,b.sold,b.unsold,b.cost,b.exposure,E.AS_OF])].map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');let url=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));let a=document.createElement('a');a.href=url;a.download='nextgen-expiry.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Filtered CSV exported.')}
 function confirmModal(title,text,act){drawer={type:'confirm'};wrap(`<div class="drawerhead"><h2>${title}</h2>${closeButton()}</div><p class="sub">${text}</p><div class="drawerfoot"><button class="btn" data-act="close">Cancel</button><button class="btn primary" data-act="${act}">Confirm</button></div>`,'modal')}
@@ -300,7 +322,7 @@ if(d.go)return go(d.go);
 if(d.step!==undefined){tourStep=Number(d.step);render();window.scrollTo(0,0);return}
 if(d.batch)return openBatch(d.batch);
 if(d.warehouse){go('Inventory');warehouse=d.warehouse;render();return}
-if(d.opt){selected=d.opt;changes={};showDrawer();return}
+if(d.opt){selected=d.opt;changes=optionChanges[selected]||{};showDrawer();return}
 if(d.draft!==undefined)return reviewDraft(Number(d.draft));
 switch(d.act){
 case 'tour-next':tourStep=Math.min(tourSteps.length-1,tourStep+1);render();window.scrollTo(0,0);break;
@@ -317,7 +339,7 @@ case 'doreset':drafts=[];persist();close();render();toast('Local drafts cleared.
 case 'approve':case 'reject':{let reason=document.getElementById('reason').value.trim();if(!reason){toast('Enter a review reason first.');break}let dft=drafts[drawer.index];dft.status=d.act==='approve'?'Approved draft':'Rejected';dft.reason=reason;persist();close();render();toast('Review recorded locally.');break}
 }
 });
-document.addEventListener('change',e=>{let t=e.target;if(t.id==='warehouse'){warehouse=t.value;render()}else if(t.id==='horizon'){horizon=Number(t.value);render()}else if(t.id==='sort'){sort=t.value;render()}else if(t.classList.contains('whatif')){let k=t.dataset.key;changes[k]=t.type==='number'?(t.value===''?NaN:Number(t.value)):t.value==='true';showDrawer()}});
-document.addEventListener('input',e=>{if(e.target.id==='searchinput')searchResults(e.target.value)});
+document.addEventListener('change',e=>{let t=e.target;if(t.id==='priority-preset'){priority=t.value;if(priority!=='Custom')weights={...E.priorityPresets[priority]};showDrawer()}else if(t.dataset.weight){weights={...weights,[t.dataset.weight]:Number(t.value)};priority='Custom';weightsOpen=true;showDrawer()}else if(t.id==='warehouse'){warehouse=t.value;render()}else if(t.id==='horizon'){horizon=Number(t.value);render()}else if(t.id==='sort'){sort=t.value;render()}else if(t.classList.contains('whatif')){let k=t.dataset.key;changes={...changes,[k]:t.type==='number'?(t.value===''?NaN:Number(t.value)):t.value==='true'};optionChanges[selected]=changes;showDrawer()}});
+document.addEventListener('input',e=>{if(e.target.id==='searchinput')searchResults(e.target.value);if(e.target.dataset.weight){let out=document.getElementById('weight-'+e.target.dataset.weight);if(out)out.textContent=e.target.value}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){close();if(menu){menu=false;render()}}if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();searchModal()}});
 render();

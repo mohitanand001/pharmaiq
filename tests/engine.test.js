@@ -40,3 +40,22 @@ test('partial credit and no-action fallback',()=>{
   assert.equal(E.evaluate(primary,o,{credit:50}).net,5250);
   assert.equal(E.best({...primary,days:0}).id,'none');
 });
+test('multi-objective ranking respects feasibility and priorities',()=>{
+ const ranked=E.multiRank(primary);
+ assert.equal(ranked[0].id,'scheduled');
+ assert.ok(ranked[0].score>=0&&ranked[0].score<=100);
+ const blocked=E.multiRank(primary,{scheduled:{compatible:false}});
+ assert.equal(blocked.find(r=>r.id==='scheduled').recommendable,false);
+ assert.notEqual(blocked[0].id,'scheduled');
+ const expensive=E.multiRank(primary,{scheduled:{cost:50000}});
+ assert.equal(expensive.find(r=>r.id==='scheduled').recommendable,false);
+ const speed={financial:0,expiry:0,time:100,service:0,evidence:0};
+ assert.equal(E.multiRank(primary,{},speed)[0].id,'dedicated');
+ assert.ok(E.multiRank(primary,{},{}).every(r=>!r.recommendable));
+});
+test('editable evidence and option assumptions affect scores',()=>{
+ const a=E.multiRank(primary,{},E.priorityPresets.Balanced).find(r=>r.id==='scheduled');
+ const b=E.multiRank(primary,{scheduled:{evidence:10}},E.priorityPresets.Balanced).find(r=>r.id==='scheduled');
+ assert.ok(b.score<a.score);
+ assert.equal(E.multiRank(primary,{scheduled:{evidence:101}}).find(r=>r.id==='scheduled').eligible,false);
+});
