@@ -4,3 +4,39 @@
 @media(max-width:1150px){.sidebar{width:200px;padding-left:10px;padding-right:10px}.content{padding:24px 20px}.topbar{padding:0 20px}.metric{padding:13px}.analysis-grid{grid-template-columns:minmax(0,1fr) minmax(270px,.9fr)}.panel{padding:15px}.tablepanel{padding:0}}
 @media(max-width:900px){.sidebar{position:fixed;left:-240px;width:230px;transition:left .2s;box-shadow:none}.sidebar.open{left:0;box-shadow:8px 0 35px #17362c33}.mobilemenu,.closemenu{display:grid}.analysis-grid{grid-template-columns:1fr 1fr}.metric-value{font-size:25px}}
 @media(max-width:650px){.content{padding:19px 13px}.topbar{padding:0 13px;height:58px}.breadcrumb .parent,.avatar,.date,.searchword{display:none}.actions{gap:6px}.heading{align-items:flex-start}.metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.analysis-grid,.cards3{grid-template-columns:1fr}.filters{gap:6px}.filterlabel{display:none}.filters .field{flex:1;min-width:100px}.push{margin-left:0}.drawer{padding:16px}.metric-value{font-size:24px}.tablepanel .panelhead{flex-wrap:wrap}.demo{font-size:10px}.formgrid{gap:7px}}
+/* Editorial decision brief */
+.story-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:20px}
+.story-heading h1{font-size:clamp(36px,3.6vw,54px);letter-spacing:-2.6px;color:#193b34}
+.story-heading .sub{font-size:15px;max-width:670px;margin-top:7px;color:#536962}
+.brief{display:grid;grid-template-columns:minmax(0,1.38fr) minmax(260px,.82fr);border:1px solid #cbdcd0;border-radius:20px;overflow:hidden;background:#fff;box-shadow:0 5px 16px #23412c0b}
+.brief-main{padding:clamp(20px,2.1vw,34px);background:linear-gradient(145deg,#fff 52%,#f8faf4)}
+.brief-kicker,.action-kicker{display:flex;align-items:center;gap:8px;text-transform:uppercase;letter-spacing:1.45px;font-size:10px;font-weight:750;color:#326452}
+.brief-dot{width:8px;height:8px;border-radius:50%;background:#d18a47;box-shadow:0 0 0 4px #faead6}
+.brief-divider{width:1px;height:12px;background:#b8c8bc;margin:0 2px}
+.brief-title{font-family:Georgia,"Times New Roman",serif;font-size:clamp(30px,3vw,48px);font-weight:500;letter-spacing:-1.8px;line-height:1.08;margin:16px 0 9px;color:#233b31}
+.brief-intro{font-size:14px;line-height:1.6;color:#52665c;max-width:620px}.brief-intro b{color:#253d32}
+.stock-visual{margin-top:21px}.stock-caption,.stock-key{display:flex;justify-content:space-between;gap:9px;align-items:center;font-size:11px;color:#53695e}
+.stock-caption{font-weight:700;margin-bottom:7px}.stock-caption span:last-child{font-weight:550}
+.stock-bar{display:flex;height:17px;gap:3px;border-radius:5px;overflow:hidden;background:#ecf0e7}
+.sold-bar{background:#4f9479}.risk-bar{background:repeating-linear-gradient(135deg,#e2a55f 0,#e2a55f 5px,#efb979 5px,#efb979 9px)}
+.stock-key{justify-content:flex-start;gap:19px;margin-top:8px}.stock-key span{display:flex;align-items:center;gap:4px}.stock-key i{width:8px;height:8px;border-radius:2px;display:inline-block}.key-sold{background:#4f9479}.key-risk{background:#e2a55f}
+.exposure-line{border-top:1px solid #dce5d9;margin-top:18px;padding-top:13px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.exposure-line span{font-size:12px;font-weight:700;color:#556a5c}.exposure-line strong{font-size:24px;letter-spacing:-1px;color:#8c4a20}.exposure-line small{font-size:11px;color:#6a796d}
+.brief-action{background:#dcefe1;border-left:1px solid #c5decb;padding:clamp(18px,1.8vw,29px);position:relative;display:flex;flex-direction:column}
+.action-kicker{color:#29624c}.route-art{width:100%;height:clamp(55px,6.2vw,95px);margin:4px 0 2px;opacity:.9;object-fit:contain}
+.brief-action h3{font-family:Georgia,"Times New Roman",serif;font-size:clamp(23px,2.05vw,32px);font-weight:500;letter-spacing:-.9px;line-height:1.15;color:#204435}
+.action-copy{font-size:12px;color:#496a56;margin-top:4px}
+.action-math{margin-top:12px;padding:9px 0;border-top:1px solid #b9d7c2;border-bottom:1px solid #b9d7c2;display:grid;gap:4px}
+.action-math div,.net-line{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.action-math span,.net-line span{font-size:12px;color:#476650}.action-math b{font-size:13px;color:#294b38}
+.net-line{margin:10px 0 12px}.net-line span{font-weight:700}.net-line strong{font-size:23px;letter-spacing:-1px;color:#155b41}
+.brief-button{align-self:flex-start;margin-top:auto}
+.portfolio{margin-top:25px}.portfolio-head{display:flex;align-items:center;justify-content:space-between;gap:18px;border-bottom:1px solid #cad8ca;padding-bottom:15px;margin-bottom:13px}
+.portfolio-head h2{font-family:Georgia,serif;font-size:29px;font-weight:500;letter-spacing:-1px}
+.portfolio-totals{display:flex;align-items:center;gap:0}.portfolio-totals div{border-left:1px solid #d4dfd2;padding:0 15px}.portfolio-totals div:last-child{padding-right:0}
+.portfolio-totals strong,.portfolio-totals span{display:block}.portfolio-totals strong{font-size:19px;letter-spacing:-.8px;line-height:1.2}.portfolio-totals span{font-size:10px;color:#63756b;margin-top:3px;white-space:nowrap}
+.register{background:#fff;border:1px solid var(--line);border-radius:15px;overflow:hidden}
+.register-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 18px}.register-head .sub{margin-top:2px;font-size:12px}
+.warehouse-detail{margin-top:12px;color:var(--teal-dark);font-size:12px}.warehouse-detail summary{cursor:pointer;font-weight:700;padding:7px 0}.warehouse-detail .panel{margin-top:6px;max-width:650px}
+.method-note{display:flex;gap:6px;align-items:center;color:#66776b;font-size:11px;margin-top:12px}
+@media(max-width:1100px){.brief-main{padding:19px}.brief-action{padding:17px}.brief{grid-template-columns:minmax(0,1.2fr) minmax(235px,.85fr)}.portfolio-totals div{padding:0 9px}}
+@media(max-width:750px){.brief{grid-template-columns:1fr}.brief-action{border-left:0;border-top:1px solid #c5decb}.route-art{height:65px;max-width:230px}.story-heading .date{display:none}.portfolio-head{align-items:flex-start;flex-direction:column}.portfolio-totals{width:100%}.portfolio-totals div:first-child{border-left:0;padding-left:0}.story-heading h1{font-size:36px}.brief-title{font-size:34px}.stock-key{gap:10px}}

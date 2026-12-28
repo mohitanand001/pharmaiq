@@ -48,7 +48,51 @@ function metrics(rows){let sum=k=>rows.reduce((a,r)=>a+r[k],0);return `<div clas
 function chart(rows){let groups=E.warehouses.map(w=>({w,v:rows.filter(r=>r.warehouse===w).reduce((a,r)=>a+r.exposure,0)})).filter(r=>r.v>0).sort((a,b)=>b.v-a.v);let max=groups[0]?.v||1;return `<section class="panel"><div class="panelhead"><div><h2>Exposure by warehouse</h2><p class="sub">Projected unsold value at acquisition cost</p></div><span class="metric-icon">${icon('chart',18)}</span></div><div class="chartrows">${groups.map(g=>`<div class="chartrow"><div class="barlabel"><span>${g.w}</span><b>${money(g.v)}</b></div><div class="track"><div class="bar" style="width:${g.v/max*100}%"></div></div></div>`).join('')||'<div class="empty">No exposure in this view.</div>'}</div><div class="chartfoot">${icon('info',14)} Estimates before mitigation · INR</div></section>`}
 function spotlight(rows){let b=rows.find(r=>r.id==='PCM-042')||rows[0];if(!b)return `<section class="panel spotlight"><div class="empty">No batch to review in this view.</div></section>`;let o=E.best(b);return `<section class="panel spotlight"><div class="spot-label">${icon('spark',15)} Decision spotlight</div><h2>${esc(b.name)}</h2><p class="spot-meta">${b.id} · ${num(b.unsold)} packs projected unsold</p><div class="route"><span class="route-stop">${icon('warehouse',14)} ${b.warehouse}</span>${o.id!=='none'?`<span class="route-line"></span>${icon('arrow',14)}<span class="route-stop">${esc(o.destination)}</span>`:''}</div><div class="benefit">${money(o.net)}</div><div class="benefit-note">Best projected net benefit · ${esc(o.label)}</div><button class="btn primary" data-batch="${b.id}">Explore decision ${icon('arrow',16)}</button></section>`}
 function table(rows){return `<div class="tablewrap"><table><thead><tr><th>Product / batch</th><th>Warehouse</th><th>Days left</th><th>Eligible packs</th><th>Unsold packs</th><th>Exposure</th><th></th></tr></thead><tbody>${rows.map(b=>`<tr><td><div class="prod"><span class="prod-icon">${icon('pill',17)}</span><div><b>${esc(b.name)}</b><small>${b.id} · ${b.sku}</small></div></div></td><td>${b.warehouse}</td><td><span class="status ${b.days<=15?'high':''}"><i></i>${b.days} days</span></td><td>${num(b.packs)}</td><td>${num(b.unsold)}</td><td><b>${money(b.exposure)}</b></td><td><button class="textbtn" data-batch="${b.id}" aria-label="Review ${b.id}">Review ${icon('chevron',14)}</button></td></tr>`).join('')||'<tr><td colspan="7" class="empty">No matching batches. Try a wider horizon or another warehouse.</td></tr>'}</tbody></table></div>`}
-function dashboard(){let rows=filtered();return head('Expiry intelligence','Identify projected expiry losses and compare practical interventions.')+filters()+metrics(rows)+`<div class="analysis-grid">${chart(rows)}${spotlight(rows)}</div><section class="panel tablepanel"><div class="panelhead"><div><h2>At-risk batch register</h2><p class="sub">${rows.length} matching batch-location records · synthetic data</p></div><select class="field" id="sort" aria-label="Sort batches">${['Exposure','Urgency'].map(s=>`<option ${s===sort?'selected':''}>${s}</option>`).join('')}</select></div>${table(rows)}</section>`}
+function routeArt(){return `<svg class="route-art" viewBox="0 0 240 108" fill="none" aria-hidden="true">
+<defs><pattern id="grain" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" fill="#6d9b7e" opacity=".4"/></pattern></defs>
+<rect width="240" height="108" fill="url(#grain)"/>
+<g stroke="#43816d" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">
+<path d="m9 58 22-14 22 14v25H9zM15 83V62h32v21m-27-15h22m-22 5h22m-22 5h22"/>
+<path d="m183 43 24-15 24 15v29h-48zM190 72V49h34v23m-28-17h22m-22 6h22m-22 6h22"/>
+<path d="M57 73c30 0 27-30 59-30 21 0 28 13 55 10" stroke-dasharray="4 4"/>
+<path d="m165 49 7 4-5 6"/>
+<path d="M84 30h21v13H84zM105 34h8l6 6v3h-14z"/><circle cx="90" cy="45" r="3" fill="#dcefe1"/><circle cx="111" cy="45" r="3" fill="#dcefe1"/>
+</g></svg>`}
+function decisionBrief(rows){
+ let b=rows.find(r=>r.id==='PCM-042')||rows[0];
+ if(!b)return `<section class="brief"><div class="empty">No batches match these filters.</div></section>`;
+ let o=E.best(b),percent=b.packs?Math.round(b.sold/b.packs*100):0;
+ let action=o.id==='none'?'Keep stock in place':o.id==='return'?'Return to '+o.destination:'Move '+num(o.qty)+' packs to '+o.destination;
+ return `<section class="brief" aria-label="Featured expiry decision">
+ <div class="brief-main"><div class="brief-kicker"><span class="brief-dot"></span> Decision brief <span class="brief-divider"></span> ${b.id}</div>
+ <h2 class="brief-title">${num(b.unsold)} packs may go unsold.</h2>
+ <p class="brief-intro"><b>${esc(b.name)}</b> in ${b.warehouse} has ${num(b.packs)} eligible packs and ${b.days} selling days left. At ${num(b.daily)} packs a day, the current stock is likely to outlast demand.</p>
+ <div class="stock-visual"><div class="stock-caption"><span>Projected stock outcome</span><span>${num(b.packs)} packs</span></div>
+ <div class="stock-bar" role="img" aria-label="${b.sold} packs projected sold, ${b.unsold} projected unsold"><span class="sold-bar" style="width:${percent}%"></span><span class="risk-bar" style="width:${100-percent}%"></span></div>
+ <div class="stock-key"><span><i class="key-sold"></i><b>${num(b.sold)}</b> likely sold</span><span><i class="key-risk"></i><b>${num(b.unsold)}</b> at risk</span></div></div>
+ <div class="exposure-line"><span>Value at risk</span><strong>${money(b.exposure)}</strong><small>${num(b.unsold)} packs × ${money(b.cost)} acquisition cost</small></div>
+ </div>
+ <div class="brief-action"><div class="action-kicker">${icon('spark',15)} ${o.id==='none'?'Suggested decision':'Best feasible option'}</div>
+ ${routeArt()}<h3>${esc(action)}</h3><p class="action-copy">${o.id==='none'?'No positive net benefit from the available alternatives.':esc(o.label)+' · '+(o.type==='Transfer'?o.transit+' days in transit':'supplier credit')}</p>
+ <div class="action-math"><div><span>Gross recovery</span><b>${money(o.gross)}</b></div><div><span>Incremental cost</span><b>− ${money(o.cost)}</b></div></div>
+ <div class="net-line"><span>Projected net benefit</span><strong>${money(o.net)}</strong></div>
+ <button class="btn primary brief-button" data-batch="${b.id}">Compare options ${icon('arrow',16)}</button></div>
+ </section>`;
+}
+function dashboard(){
+ let rows=filtered(),sum=k=>rows.reduce((a,r)=>a+r[k],0);
+ return `<div class="story-heading"><div><div class="eyebrow">Inventory intelligence / Expiry</div><h1>Expiry intelligence</h1><p class="sub">Spot stock likely to expire and decide whether moving or returning it is worth the cost.</p></div>
+ <div class="date">${icon('calendar',16)} As of ${fmtDate(E.AS_OF)}</div></div>`
+ +decisionBrief(rows)+
+ `<section class="portfolio"><div class="portfolio-head"><div><div class="eyebrow">Portfolio view</div><h2>Where the risk sits</h2></div><div class="portfolio-totals">
+ <div><strong>${money(sum('exposure'))}</strong><span>Projected exposure</span></div>
+ <div><strong>${num(sum('unsold'))}</strong><span>At-risk packs</span></div>
+ <div><strong>${rows.length}</strong><span>Batch locations</span></div></div></div>
+ ${filters()}<div class="register"><div class="register-head"><div><h3>Batch register</h3><p class="sub">Review a batch to compare its recovery options.</p></div><select class="field" id="sort" aria-label="Sort batches">${['Exposure','Urgency'].map(s=>`<option ${s===sort?'selected':''}>${s}</option>`).join('')}</select></div>
+ ${table(rows)}</div>
+ <details class="warehouse-detail"><summary>Exposure by warehouse</summary>${chart(rows)}</details>
+ <p class="method-note">${icon('info',14)} Synthetic estimates using daily demand × selling days. Each decision is evaluated independently.</p></section>`;
+}
 function inventory(){let rows=filtered();return head('Inventory register','Inspect synthetic product batches and their current location.','Workspace inventory')+filters()+metrics(rows)+`<section class="panel tablepanel"><div class="panelhead"><h2>Batch inventory</h2><span class="sub">${rows.length} records</span></div>${table(rows)}</section>`}
 function warehouses(){return head('Warehouse network','Compare expiry exposure across the four demo locations.','Network view')+`<div class="cards3">${E.warehouses.map(w=>{let r=E.batches.filter(b=>b.warehouse===w).map(E.risk);return `<section class="panel"><div class="panelhead"><span class="metric-icon">${icon('warehouse')}</span><span class="status good"><i></i> Demo location</span></div><h2>${w}</h2><p class="sub">${r.length} batch records · ${num(r.reduce((a,b)=>a+b.packs,0))} packs</p><div class="listrow"><span>Projected exposure</span><b>${money(r.reduce((a,b)=>a+b.exposure,0))}</b></div><button class="textbtn" data-warehouse="${w}">View location ${icon('arrow',15)}</button></section>`}).join('')}</div>`}
 function draftPage(){return head('Decision drafts','Review locally saved proposals. No stock is moved or returned.','Decision workspace')+`<section class="panel"><div class="panelhead"><h2>Saved proposals</h2><span class="sub">${drafts.length} drafts</span></div>${drafts.map((d,i)=>`<div class="listrow"><div><h3>${esc(d.batch)} · ${esc(d.label)}</h3><p class="sub">${num(d.qty)} packs · ${money(d.net)} projected net · ${esc(d.status)}</p>${d.reason?`<p class="sub">${esc(d.reason)}</p>`:''}</div><button class="btn" data-draft="${i}">Review</button></div>`).join('')||'<div class="empty">No drafts yet. Explore a batch and save a proposal.</div>'}</section>`}
