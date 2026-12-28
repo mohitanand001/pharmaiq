@@ -11,7 +11,7 @@ const batches=[
  {id:'VIT-065',sku:'VIT-D3',name:'Vitamin D3',warehouse:'Mangaluru',days:75,packs:900,daily:8,cost:90,supplier:'Meridian Pharma'}
 ];
 const dateAt=days=>{let d=new Date(AS_OF+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10)};
-function risk(b){let sold=Math.min(b.packs,Math.max(0,Math.floor(b.days*b.daily)));let unsold=b.packs-sold;return {...b,sold,unsold,stockValue:b.packs*b.cost,exposure:unsold*b.cost}}
+function risk(b){let sold=Math.min(b.packs,Math.max(0,Math.floor(b.days*b.daily)));let unsold=b.packs-sold;return {...b,batchNumber:b.id,expiryDate:dateAt(b.days+7),lastSaleDate:dateAt(b.days),sold,unsold,stockValue:b.packs*b.cost,exposure:unsold*b.cost}}
 function options(b){
  const isPrimary=b.id==='PCM-042';
  const target=warehouses.find(w=>w!==b.warehouse&&w==='Mysuru')||'Bengaluru';
@@ -90,11 +90,12 @@ function multiRank(b,overrides={},weights=priorityPresets.Balanced){
 }
 // Separate synthetic consolidation fixture. Profiles are product-specific inputs.
 const cargo=[
- {id:'SIM-A',name:'Demo tablet A',profile:'Room-condition profile',min:15,max:25,group:'General',verified:true,cartons:30,packsPerCarton:10,atRisk:300,demand:300,cost:25,handling:10,days:30},
- {id:'SIM-B',name:'Demo capsule B',profile:'Room-condition profile',min:15,max:25,group:'General',verified:true,cartons:20,packsPerCarton:12,atRisk:240,demand:240,cost:65,handling:10,days:24},
- {id:'SIM-C',name:'Demo vial C',profile:'Chilled profile',min:2,max:8,group:'Chilled',verified:true,cartons:18,packsPerCarton:5,atRisk:90,demand:90,cost:120,handling:25,days:20},
- {id:'SIM-D',name:'Demo vial D',profile:'Chilled profile',min:2,max:8,group:'Chilled',verified:true,cartons:12,packsPerCarton:10,atRisk:120,demand:120,cost:80,handling:25,days:18},
- {id:'SIM-E',name:'Demo product E',profile:'Unverified profile',min:null,max:null,group:'Unknown',verified:false,cartons:8,packsPerCarton:10,atRisk:80,demand:80,cost:35,handling:10,days:15}
+ {id:'SIM-A',sku:'TAB-A',batchNumber:'A-101',expiryDay:37,name:'Demo tablet A',profile:'Room-condition profile',min:15,max:25,group:'General',verified:true,cartons:30,packsPerCarton:10,atRisk:300,demand:300,cost:25,handling:10,days:30},
+ {id:'SIM-B',sku:'CAP-B',batchNumber:'B-204',expiryDay:31,name:'Demo capsule B',profile:'Room-condition profile',min:15,max:25,group:'General',verified:true,cartons:20,packsPerCarton:12,atRisk:240,demand:240,cost:65,handling:10,days:24},
+ {id:'SIM-C',sku:'VIAL-C',batchNumber:'C-307',expiryDay:27,name:'Demo vial C',profile:'Chilled profile',min:2,max:8,group:'Chilled',verified:true,cartons:18,packsPerCarton:5,atRisk:90,demand:90,cost:120,handling:25,days:20},
+ {id:'SIM-D',sku:'VIAL-D',batchNumber:'D-412',expiryDay:25,name:'Demo vial D',profile:'Chilled profile',min:2,max:8,group:'Chilled',verified:true,cartons:12,packsPerCarton:10,atRisk:120,demand:120,cost:80,handling:25,days:18},
+ {id:'SIM-E',sku:'PROD-E',batchNumber:'E-503',expiryDay:22,name:'Demo product E',profile:'Unverified profile',min:null,max:null,group:'Unknown',verified:false,cartons:8,packsPerCarton:10,atRisk:80,demand:80,cost:35,handling:10,days:15},
+ {id:'SIM-F',sku:'TAB-A',batchNumber:'A-102',expiryDay:19,name:'Demo tablet A',profile:'Room-condition profile',min:15,max:25,group:'General',verified:true,cartons:10,packsPerCarton:10,atRisk:100,demand:120,cost:25,handling:10,days:12}
 ];
 const vehicles=[
  {id:'standard',name:'Qualified room-condition vehicle',fixed:900,days:2,compartments:[{id:'Room',min:18,max:24,group:'General',capacity:60,qualified:true}]},
@@ -113,25 +114,36 @@ function fitReason(item,vehicle,comp){
 function shipmentPlan(vehicle,items,alternatives=vehicles){
  const caps=vehicle.compartments.map(c=>c.capacity);
  let best={items:[],cost:0,gross:0,net:0,handling:0,fixed:0,assignments:[]};
- function visit(i,chosen,handling,gross,assignments){
+ // Allocate each SKU's cumulative destination demand in expiry order.
+ function allocate(chosen,assignments){
+   const used={},result=assignments.map(a=>({...a,recovered:0}));
+   [...chosen].sort((a,b)=>a.expiryDay-b.expiryDay||a.id.localeCompare(b.id)).forEach(item=>{
+     const available=Math.max(0,item.demand-(used[item.sku]||0));
+     const recovered=Math.min(item.cartons*item.packsPerCarton,available);
+     used[item.sku]=(used[item.sku]||0)+recovered;
+     result.find(a=>a.id===item.id).recovered=recovered;
+   });
+   return {assignments:result,gross:result.reduce((n,a)=>n+a.recovered*chosen.find(i=>i.id===a.id).cost,0)};
+ }
+ function visit(i,chosen,handling,assignments){
    if(i===items.length){
-     const fixed=chosen.length?vehicle.fixed:0,cost=fixed+handling,net=gross-cost;
-     if(net>best.net||(net===best.net&&chosen.length>best.items.length))
-       best={items:[...chosen],handling,gross,fixed,cost,net,assignments:[...assignments]};
+     const allocation=allocate(chosen,assignments);
+     const fixed=chosen.length?vehicle.fixed:0,cost=fixed+handling,net=allocation.gross-cost;
+     if(net>best.net||(net===best.net&&chosen.length<best.items.length))
+       best={items:[...chosen],handling,gross:allocation.gross,fixed,cost,net,assignments:allocation.assignments};
      return;
    }
    const item=items[i],qty=item.cartons;
-   visit(i+1,chosen,handling,gross,assignments);
+   visit(i+1,chosen,handling,assignments);
    if(!Number.isInteger(qty)||qty<=0||qty*item.packsPerCarton>item.atRisk)return;
    vehicle.compartments.forEach((c,j)=>{
      if(fitReason(item,vehicle,c)||caps[j]<qty)return;
      caps[j]-=qty;
-     const recovered=Math.min(qty*item.packsPerCarton,Math.max(0,item.demand));
-     visit(i+1,[...chosen,item],handling+qty*item.handling,gross+recovered*item.cost,[...assignments,{id:item.id,compartment:c.id,recovered}]);
+     visit(i+1,[...chosen,item],handling+qty*item.handling,[...assignments,{id:item.id,compartment:c.id,recovered:0}]);
      caps[j]+=qty;
    });
  }
- visit(0,[],0,0,[]);
+ visit(0,[],0,[]);
  const separate=best.items.reduce((sum,item)=>{
    const costs=alternatives.filter(v=>v.compartments.some(c=>!fitReason(item,v,c)&&c.capacity>=item.cartons)).map(v=>v.fixed+item.cartons*item.handling);
    return sum+(costs.length?Math.min(...costs):0);

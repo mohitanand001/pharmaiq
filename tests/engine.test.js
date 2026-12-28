@@ -80,3 +80,19 @@ test('capacity, availability, temperature and deadlines constrain bundles',()=>{
  assert.match(E.fitReason(E.cargo[2],E.vehicles[0],E.vehicles[0].compartments[0]),/Temperature/);
  assert.match(E.fitReason({...E.cargo[0],days:2},E.vehicles[0],E.vehicles[0].compartments[0]),/window/);
 });
+test('same-SKU batches retain distinct expiry dates and share demand in FEFO order',()=>{
+ const a=structuredClone(E.cargo.find(c=>c.id==='SIM-A'));
+ const f=structuredClone(E.cargo.find(c=>c.id==='SIM-F'));
+ assert.equal(a.sku,f.sku);
+ assert.notEqual(a.batchNumber,f.batchNumber);
+ assert.ok(f.expiryDay<a.expiryDay);
+ a.cartons=25;
+ const p=E.shipmentPlan(E.vehicles[0],[a,f]);
+ assert.equal(p.items.length,2);
+ assert.equal(p.assignments.find(x=>x.id===f.id).recovered,100);
+ assert.equal(p.assignments.find(x=>x.id===a.id).recovered,200);
+ assert.equal(p.gross,7500);
+ const r=E.risk(E.batches[0]);
+ assert.equal(r.expiryDate,'2026-08-07');
+ assert.equal(r.lastSaleDate,'2026-07-31');
+});
