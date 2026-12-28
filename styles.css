@@ -75,3 +75,11 @@
 .tour-footer{border-top:1px solid #cbd9ca;padding:16px 0;margin-top:8px}
 @media(max-width:900px){.lesson-layout{grid-template-columns:minmax(0,1fr) minmax(160px,.35fr);gap:15px}}
 @media(max-width:650px){.lesson-layout{grid-template-columns:1fr;margin-top:20px}.lesson p{font-size:14px}.lesson-title h3{font-size:18px}}
+/* Chapter navigation */
+.tour-steps{grid-template-columns:repeat(6,minmax(0,1fr))}
+.tour-footer{position:sticky;bottom:0;z-index:3;background:#f5f6f2f5;border:1px solid #d2dfd0;border-radius:12px;padding:10px 13px;margin-top:14px;box-shadow:0 -3px 12px #2943320b}
+.tour-hero{animation:chapter-in .22s ease-out}
+@keyframes chapter-in{from{opacity:.55;transform:translateX(7px)}to{opacity:1;transform:translateX(0)}}
+@media(max-width:1050px){.tour-steps button{flex-direction:column;align-items:flex-start;gap:4px;font-size:11px}}
+@media(max-width:650px){.tour-steps{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}.tour-steps button{padding:6px 4px;font-size:10px}.tour-footer{bottom:5px}}
+@media(prefers-reduced-motion:reduce){.tour-hero{animation:none}}
