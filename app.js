@@ -30,13 +30,14 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const money=n=>'₹'+Math.round(n).toLocaleString('en-IN');
 const num=n=>Number(n).toLocaleString('en-IN');
 const fmtDate=s=>new Date(s+'T12:00:00Z').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'});
-const pages=[['Intelligence',[['Expiry intelligence','focus'],['Inventory','box'],['Warehouses','warehouse']]],['Workspace',[['Decision drafts','file'],['Reports','chart']]],['System',[['Settings','settings']]]];
-let current='Expiry intelligence',warehouse='All warehouses',horizon=90,search='',sort='Exposure',menu=false,drawer=null,selected='scheduled',changes={},drafts=[];
+const pages=[['Start here',[['Product tour','spark']]],['Intelligence',[['Expiry intelligence','focus'],['Inventory','box'],['Warehouses','warehouse']]],['Workspace',[['Decision drafts','file'],['Reports','chart']]],['System',[['Settings','settings']]]];
+let current='Product tour',warehouse='All warehouses',horizon=90,search='',sort='Exposure',menu=false,drawer=null,selected='scheduled',changes={},drafts=[];
 try{drafts=JSON.parse(localStorage.getItem('pharmaiq-drafts-v1'))||[]}catch{}
+try{if(sessionStorage.getItem('pharmaiq-tour-seen'))current='Expiry intelligence'}catch{}
 function persist(){try{localStorage.setItem('pharmaiq-drafts-v1',JSON.stringify(drafts))}catch{toast('Browser storage unavailable. Drafts last for this session.')}}
 function toast(s){let t=document.getElementById('toast');t.textContent=s;t.style.display='block';clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.style.display='none',2800)}
 function filtered(){return E.batches.filter(b=>(warehouse==='All warehouses'||b.warehouse===warehouse)&&b.days<=horizon&&(!search||[b.name,b.id,b.sku,b.warehouse].join(' ').toLowerCase().includes(search.toLowerCase()))).map(E.risk).sort((a,b)=>sort==='Urgency'?a.days-b.days:b.exposure-a.exposure)}
-function go(p){current=p;warehouse='All warehouses';horizon=90;search='';sort='Exposure';menu=false;close();render();window.scrollTo(0,0)}
+function go(p){if(p==='Product tour')tourStep=0;current=p;warehouse='All warehouses';horizon=90;search='';sort='Exposure';menu=false;close();render();window.scrollTo(0,0)}
 function sidebar(){return `<aside class="sidebar ${menu?'open':''}"><div class="brand"><div class="brandmark">${icon('logo',28)}</div><div><div class="brandname">Pharma<span>IQ</span></div><div class="brandsub">Intelligence suite</div></div><button class="closemenu push" data-act="menu" aria-label="Close navigation">${icon('close')}</button></div>
  ${pages.map(([label,items])=>`<div class="navlabel">${label}</div>${items.map(([p,i])=>`<button class="navitem ${p===current?'active':''}" data-go="${p}" ${p===current?'aria-current="page"':''}>${icon(i,19)}${p}${p==='Decision drafts'&&drafts.length?`<span class="navcount">${drafts.length}</span>`:''}</button>`).join('')}`).join('')}
  <div class="sidefoot"><div class="workspace"><div class="workspace-icon">${icon('warehouse')}</div><div><b>Shree Pharma</b><small>Demo distributor</small></div></div></div></aside>`}
@@ -98,7 +99,56 @@ function warehouses(){return head('Warehouse network','Compare expiry exposure a
 function draftPage(){return head('Decision drafts','Review locally saved proposals. No stock is moved or returned.','Decision workspace')+`<section class="panel"><div class="panelhead"><h2>Saved proposals</h2><span class="sub">${drafts.length} drafts</span></div>${drafts.map((d,i)=>`<div class="listrow"><div><h3>${esc(d.batch)} · ${esc(d.label)}</h3><p class="sub">${num(d.qty)} packs · ${money(d.net)} projected net · ${esc(d.status)}</p>${d.reason?`<p class="sub">${esc(d.reason)}</p>`:''}</div><button class="btn" data-draft="${i}">Review</button></div>`).join('')||'<div class="empty">No drafts yet. Explore a batch and save a proposal.</div>'}</section>`}
 function reports(){return head('Reports','Export a reproducible view of the synthetic expiry register.','Workspace reports')+filters()+metrics(filtered())+`<section class="panel"><h2>Expiry exposure report</h2><p class="sub">CSV includes batch, warehouse, eligible packs, projected sold and unsold, acquisition cost and exposure. Filters above apply.</p><div class="drawerfoot"><button class="btn primary" data-act="export">${icon('download',16)} Download report</button></div></section>`}
 function settings(){return head('Demo settings','Manage this browser’s local demo state.','System')+`<section class="panel"><h2>Workspace configuration</h2><div class="listrow"><span>Workspace</span><b>Shree Pharma Distributors</b></div><div class="listrow"><span>Data source</span><b>Synthetic fixture</b></div><div class="listrow"><span>Storage</span><b>This browser only</b></div><div class="listrow"><span>Demo as-of date</span><b>${fmtDate(E.AS_OF)}</b></div><div class="drawerfoot"><button class="btn" data-act="reset">Reset local drafts</button></div></section>`}
-function render(){let body=current==='Expiry intelligence'?dashboard():current==='Inventory'?inventory():current==='Warehouses'?warehouses():current==='Decision drafts'?draftPage():current==='Reports'?reports():settings();document.getElementById('app').innerHTML=`<div class="layout">${sidebar()}<main class="main">${topbar()}<div class="content">${body}</div></main></div>`}
+const tourSteps=['The problem','The challenges','The approach','The outcome'];
+let tourStep=0;
+function tourArt(step){
+ const b=E.risk(E.batches[0]),o=E.best(b);
+ const svgStart='<svg class="tour-diagram" viewBox="0 0 440 258" role="img" aria-label="Illustration of the expiry decision scenario" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="tourdots" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".8" fill="#84a58e" opacity=".45"/></pattern><pattern id="tourhatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="7" height="7" fill="#e8b678"/><path d="M0 0v7" stroke="#d39852" stroke-width="2"/></pattern></defs><rect width="440" height="258" fill="url(#tourdots)"/>';
+ function wh(x,y,fill){return `<g transform="translate(${x} ${y})" stroke="#39725b" stroke-width="1.7" stroke-linejoin="round"><path d="M0 29 43 4l43 25v55H0z" fill="${fill}"/><path d="m-5 30 48-29 48 29M12 84V37h62v47" fill="#f8fbef"/><path d="M18 45h50m-50 8h50m-50 8h50m-50 8h50m-50 8h50" stroke="#8cb19a"/><path d="M35 84V65h17v19" fill="#a3cbb0"/></g>`}
+ function label(x,y,t,sz=12,fill='#315744',weight=650){return `<text x="${x}" y="${y}" fill="${fill}" font-size="${sz}" font-weight="${weight}" font-family="Segoe UI,Arial,sans-serif">${esc(t)}</text>`}
+ let art='';
+ if(step===0){
+ art=wh(29,65,'#c0dfc7')+wh(319,65,'#d7ead4')+
+ `<g fill="#d5e7cd" stroke="#64876a" stroke-width="1.2"><rect x="33" y="42" width="19" height="17" rx="2"/><rect x="54" y="42" width="19" height="17" rx="2"/><rect x="75" y="42" width="19" height="17" rx="2"/><rect x="44" y="23" width="19" height="17" rx="2"/><rect x="65" y="23" width="19" height="17" rx="2"/></g>
+ <path d="M124 118c31-43 61-49 88-40 33 12 55 33 94 25" fill="none" stroke="#b27a43" stroke-width="2" stroke-dasharray="5 5"/><path d="m299 98 8 5-6 7" fill="none" stroke="#b27a43" stroke-width="2"/>
+ <circle cx="218" cy="65" r="25" fill="#f9e4c6" stroke="#c38b50" stroke-width="1.5"/><path d="M218 50v16l9 5" fill="none" stroke="#945b28" stroke-width="2.2" stroke-linecap="round"/>`+
+ label(28,174,'Bengaluru',15)+label(319,174,'Mysuru',15)+label(28,193,'Surplus stock',12,'#607565')+label(319,193,'Higher demand',12,'#607565')+
+ `<rect x="28" y="213" width="384" height="27" rx="6" fill="#f5f4df" stroke="#d9cfaa"/>`+label(40,231,'30 selling days remaining',12,'#875a2f');
+ }else if(step===1){
+ art= [0,1,2].map((i)=>{let x=16+i*142;return `<g transform="translate(${x} 31)"><rect width="125" height="190" rx="12" fill="#f9fbef" stroke="#b7d0b9"/><circle cx="62" cy="56" r="31" fill="${i===1?'#f6dfb8':'#d3e8d2'}" stroke="#9abb9d"/>${i===0?'<path d="M43 60h38m-32-12h26m-26 24h26" stroke="#38745b" stroke-width="3" stroke-linecap="round"/>':i===1?'<path d="M62 36v22l12 8" stroke="#98622d" stroke-width="3" fill="none" stroke-linecap="round"/>':'<path d="m43 65 12-12 10 7 17-22" stroke="#38745b" stroke-width="3" fill="none" stroke-linecap="round"/>'}</g>`+label(x+10,145,['Stock data','Time limits','Demand'][i],13)+label(x+10,166,['By batch','Shelf life','By location'][i],11,'#647765');}).join('');
+ }else if(step===2){
+ art=wh(25,52,'#c2dfc5')+wh(325,52,'#d2e8d0')+
+ `<path d="M117 103h194" stroke="#4d9273" stroke-width="2" stroke-dasharray="5 4"/><path d="m302 97 9 6-9 6" fill="none" stroke="#4d9273" stroke-width="2"/>
+ <rect x="176" y="75" width="57" height="31" rx="5" fill="#5b9677" stroke="#39725b"/><path d="M233 83h17l10 13v10h-27z" fill="#b4d6b7" stroke="#39725b"/><circle cx="190" cy="109" r="5" fill="#f8f9e9" stroke="#39725b"/><circle cx="246" cy="109" r="5" fill="#f8f9e9" stroke="#39725b"/>`+
+ label(23,161,'Source',14)+label(325,161,'Destination',14)+label(159,142,'500 packs',14)+label(150,161,'2 days transit',11,'#647765')+
+ `<rect x="24" y="195" width="392" height="36" rx="8" fill="#f8fbef" stroke="#b7d0b9"/>`+label(37,218,'Check demand + capacity + cost before moving',12);
+ }else{
+ let vals=[b.exposure,b.exposure-o.gross,o.cost,o.net], max=b.exposure;
+ art=label(22,27,'Projected value comparison',13)+
+ [0,1,2,3].map(i=>{let y=45+i*48;return label(22,y+11,['Baseline exposure','Remaining exposure','Transfer cost','Net benefit'][i],11)+
+ `<rect x="22" y="${y+18}" width="294" height="12" rx="4" fill="#d7e7d1"/><rect x="22" y="${y+18}" width="${Math.max(2,294*vals[i]/max)}" height="12" rx="4" fill="${['#d89b55','#b98954','#c5a678','#398565'][i]}"/>`+
+ label(324,y+28,money(vals[i]),12,'#315744',720)}).join('');
+ }
+ return svgStart+art+'</svg>';
+}
+function tour(){
+ const b=E.risk(E.batches[0]),o=E.best(E.batches[0]);
+ const content=[
+ {eyebrow:'01 / The problem',title:'Medicine can expire while another warehouse needs it.',desc:'A distributor may hold more of a medicine than one location can sell before its last acceptable sale date. Meanwhile, another location may have demand for the same product.',art:'The inventory mismatch',caption:'A network view of the same product · synthetic example',points:[['01','Stock sits in one place','Bengaluru holds 1,000 packs of Paracetamol 500 mg.'],['02','Time limits sales','At 10 packs a day over 30 days, only 300 are likely to sell.'],['03','Value is exposed','The remaining 700 packs represent '+money(b.exposure)+' at acquisition cost.']]},
+ {eyebrow:'02 / The challenges',title:'An expiry alert alone cannot tell you what to do.',desc:'A transfer can reduce waste only when the destination can sell the stock in time. The route, cost and supplier terms can change the answer.',art:'Three constraints to consider',caption:'Each decision needs evidence from multiple sources',points:[['01','Batch and shelf life','Check eligible packs, expiry and the last acceptable sale date.'],['02','Demand and capacity','Account for stock already at the destination and available shipment space.'],['03','Costs and returns','Compare freight and handling against supplier credit and return deadlines.']]},
+ {eyebrow:'03 / The approach',title:'Compare feasible options before moving stock.',desc:'PharmaIQ estimates the no-action outcome, then compares a scheduled shipment, third-party transport, dedicated transport and supplier return against the same baseline.',art:'A possible transfer',caption:'Illustrative route · subject to capacity and shelf-life checks',points:[['01','Estimate the baseline',num(b.unsold)+' packs may remain unsold, worth '+money(b.exposure)+'.'],['02','Check the destination','In this example, Mysuru can absorb 500 packs within the selling window.'],['03','Compare net benefit','The scheduled shipment has the highest projected net benefit under the demo assumptions.']]},
+ {eyebrow:'04 / The outcome',title:'A clearer decision, with savings you can inspect.',desc:'Moving 500 packs on an available scheduled shipment could avoid '+money(o.gross)+' of expiry write-off. After '+money(o.cost)+' in incremental costs, the projected net benefit is '+money(o.net)+'.',art:'Where the value comes from',caption:'Projected amounts in INR · no realized savings claimed',points:[['01','Gross avoided write-off',num(o.recovered)+' recovered packs × '+money(b.cost)+' = '+money(o.gross)+'.'],['02','Net potential benefit',money(o.gross)+' less '+money(o.cost)+' transport cost = '+money(o.net)+'.'],['03','Remaining exposure',money(b.exposure-o.gross)+' of stock exposure remains if all 500 transferred packs sell.']]}
+ ][tourStep];
+ return `<section class="tour"><div class="tour-top"><div><div class="eyebrow">PharmaIQ / Product tour</div><span class="tour-count">Chapter 0${tourStep+1} of 04</span></div><button class="textbtn" data-act="tour-exit">Explore workspace ${icon('arrow',15)}</button></div>
+ <nav class="tour-steps" aria-label="Tour chapters">${tourSteps.map((s,i)=>`<button class="${i===tourStep?'active':i<tourStep?'done':''}" data-step="${i}" ${i===tourStep?'aria-current="step"':''}><span>0${i+1}</span>${s}</button>`).join('')}</nav>
+ <div class="tour-hero"><div class="tour-copy"><div class="eyebrow">${content.eyebrow}</div><h1>${content.title}</h1><p>${content.desc}</p></div>
+ <figure class="tour-figure"><div class="figure-label"><span class="brief-dot"></span> ${content.art}</div>${tourArt(tourStep)}<figcaption>${content.caption}</figcaption></figure></div>
+ <div class="tour-notes">${content.points.map(([n,t,d])=>`<article><span class="note-number">${n}</span><div><h3>${t}</h3><p>${d}</p></div></article>`).join('')}</div>
+ <div class="tour-footer"><button class="btn" data-act="tour-back" ${tourStep===0?'disabled':''}>Back</button><span>Interactive tour · Synthetic distributor data</span><button class="btn primary" data-act="${tourStep===3?'tour-exit':'tour-next'}">${tourStep===3?'Open expiry dashboard':'Next chapter'} ${icon('arrow',16)}</button></div></section>`;
+}
+function tourExit(){try{sessionStorage.setItem('pharmaiq-tour-seen','1')}catch{}go('Expiry intelligence')}
+
+function render(){let body=current==='Product tour'?tour():current==='Expiry intelligence'?dashboard():current==='Inventory'?inventory():current==='Warehouses'?warehouses():current==='Decision drafts'?draftPage():current==='Reports'?reports():settings();document.getElementById('app').innerHTML=`<div class="layout">${sidebar()}<main class="main">${topbar()}<div class="content">${body}</div></main></div>`}
 function openBatch(id){drawer={type:'batch',id};let b=E.batches.find(x=>x.id===id);if(!b)return close();selected=E.best(b).id;changes={};showDrawer()}
 function close(){drawer=null;document.getElementById('overlay').innerHTML='';document.body.style.overflow=''}
 function wrap(html,kind='drawer'){document.getElementById('overlay').innerHTML=`<div class="overlay"><section class="${kind}" role="dialog" aria-modal="true" aria-label="${kind==='drawer'?'Decision details':'Workspace dialog'}">${html}</section></div>`;document.body.style.overflow='hidden'}
@@ -130,11 +180,15 @@ document.addEventListener('click',e=>{
 let el=e.target.closest('button');if(!el){if(e.target.classList.contains('overlay'))close();return}
 let d=el.dataset;
 if(d.go)return go(d.go);
+if(d.step!==undefined){tourStep=Number(d.step);render();window.scrollTo(0,0);return}
 if(d.batch)return openBatch(d.batch);
 if(d.warehouse){go('Inventory');warehouse=d.warehouse;render();return}
 if(d.opt){selected=d.opt;changes={};showDrawer();return}
 if(d.draft!==undefined)return reviewDraft(Number(d.draft));
 switch(d.act){
+case 'tour-next':tourStep=Math.min(3,tourStep+1);render();window.scrollTo(0,0);break;
+case 'tour-back':tourStep=Math.max(0,tourStep-1);render();window.scrollTo(0,0);break;
+case 'tour-exit':tourExit();break;
 case 'menu':menu=!menu;render();break;
 case 'close':close();break;
 case 'search':searchModal();break;
