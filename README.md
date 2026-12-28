@@ -1,4 +1,4 @@
-# PharmaIQ
+# NextGen
 
 A light-only, browser-based pharmaceutical distributor inventory intelligence demo. The first workflow explores projected expiry exposure and compares transfer, transport and supplier-return alternatives.
 

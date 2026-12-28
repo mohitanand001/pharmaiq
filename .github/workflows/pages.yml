@@ -1,4 +1,4 @@
-name: Publish PharmaIQ demo
+name: Publish NextGen demo
 on:
   push:
     branches: [main]
@@ -8,7 +8,7 @@ permissions:
   pages: write
   id-token: write
 concurrency:
-  group: pharmaiq-pages
+  group: nextgen-pages
   cancel-in-progress: true
 jobs:
   build:
