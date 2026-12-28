@@ -1,0 +1,7 @@
+# Local handoff materials
+context/
+*.zip
+.env
+.env.*
+node_modules/
+public/

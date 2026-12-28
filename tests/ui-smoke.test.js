@@ -1,0 +1,21 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+test('all pages and decision drawer render without a runtime error',()=>{
+  const elements={app:{innerHTML:''},overlay:{innerHTML:''},toast:{style:{}}};
+  const context=vm.createContext({
+    window:{scrollTo(){}},localStorage:{getItem(){return null},setItem(){}},
+    document:{getElementById(id){return elements[id]},addEventListener(){},body:{style:{}}},
+    setTimeout,clearTimeout,Date,console
+  });
+  vm.runInContext(fs.readFileSync(require.resolve('../engine.js'),'utf8'),context);
+  vm.runInContext(fs.readFileSync(require.resolve('../app.js'),'utf8'),context);
+  for(const page of ['Expiry intelligence','Inventory','Warehouses','Decision drafts','Reports','Settings']){
+    vm.runInContext('go('+JSON.stringify(page)+')',context);
+    assert.match(elements.app.innerHTML, new RegExp(page==='Inventory'?'Inventory register':page==='Warehouses'?'Warehouse network':page==='Settings'?'Demo settings':page));
+  }
+  vm.runInContext("openBatch('PCM-042')",context);
+  assert.match(elements.overlay.innerHTML,/11,900/);
+  assert.match(elements.overlay.innerHTML,/Save draft/);
+});
