@@ -110,3 +110,6 @@
 .plan-options,.plan-guide,.planner-settings{margin-top:15px}.plan-guide p{font-size:14px;line-height:1.65;color:#496052;margin-top:8px}.plan-guide a{color:var(--teal-dark)}
 .planner-settings{padding:14px 17px;border:1px solid var(--line);border-radius:13px;background:#fff}.planner-settings summary{cursor:pointer;font-weight:700;color:var(--teal-dark)}.planner-settings .formgrid{margin:12px 0}
 @media(max-width:750px){.planner-layout{grid-template-columns:1fr}}
+/* Seven chapter navigation */
+.tour-steps{grid-template-columns:repeat(7,minmax(0,1fr))}
+@media(max-width:1050px){.tour-steps{display:flex;overflow-x:auto;gap:7px}.tour-steps button{min-width:95px;flex:1 0 auto}}

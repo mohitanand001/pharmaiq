@@ -9,7 +9,7 @@ Open `index.html` in a browser, or serve this directory with `python3 -m http.se
 ## Demo scope
 
 - Synthetic Shree Pharma Distributors data, with a fixed as-of date of 01 July 2026.
-- Start with a six-chapter illustrated product tour covering the problem, challenges, approach and projected savings. Reopen it from the sidebar.
+- Start with a seven-chapter illustrated product tour covering the problem, challenges, approach and projected savings. Reopen it from the sidebar.
 - Filter by warehouse and expiry horizon, inspect batches and compare independent what-if scenarios.
 - Compare feasible options using adjustable financial, expiry, time, service and evidence weights. Scores and evidence assumptions are illustrative.
 - Explore the shipment planner to compare qualified vehicle compartments, shared capacity and consolidated versus separate trip costs. All transport profiles are fictional.

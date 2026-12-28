@@ -11,7 +11,7 @@ test('all pages and decision drawer render without a runtime error',()=>{
   });
   vm.runInContext(fs.readFileSync(require.resolve('../engine.js'),'utf8'),context);
   vm.runInContext(fs.readFileSync(require.resolve('../app.js'),'utf8'),context);
-  for(let i=0;i<6;i++){vm.runInContext('tourStep='+i+";go('Product tour');tourStep="+i+';render()',context);assert.match(elements.app.innerHTML,/tour-diagram/);assert.match(elements.app.innerHTML,new RegExp('Chapter 0'+(i+1)));}
+  for(let i=0;i<7;i++){vm.runInContext('tourStep='+i+";go('Product tour');tourStep="+i+';render()',context);assert.match(elements.app.innerHTML,/tour-diagram/);assert.match(elements.app.innerHTML,new RegExp('Chapter 0'+(i+1)));}
   for(const page of ['Expiry intelligence','Inventory','Warehouses','Shipment planner','Decision drafts','Reports','Settings']){
     vm.runInContext('go('+JSON.stringify(page)+')',context);
     assert.match(elements.app.innerHTML, new RegExp(page==='Inventory'?'Inventory register':page==='Warehouses'?'Warehouse network':page==='Settings'?'Demo settings':page));

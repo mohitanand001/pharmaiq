@@ -140,9 +140,11 @@ function shipmentPlanner(){
 function draftPage(){return head('Decision drafts','Review locally saved proposals. No stock is moved or returned.','Decision workspace')+`<section class="panel"><div class="panelhead"><h2>Saved proposals</h2><span class="sub">${drafts.length} drafts</span></div>${drafts.map((d,i)=>`<div class="listrow"><div><h3>${esc(d.batch)} · ${esc(d.label)}</h3><p class="sub">${num(d.qty)} packs · ${money(d.net)} projected net · ${esc(d.status)}</p>${d.reason?`<p class="sub">${esc(d.reason)}</p>`:''}</div><button class="btn" data-draft="${i}">Review</button></div>`).join('')||'<div class="empty">No drafts yet. Explore a batch and save a proposal.</div>'}</section>`}
 function reports(){return head('Reports','Export a reproducible view of the synthetic expiry register.','Workspace reports')+filters()+metrics(filtered())+`<section class="panel"><h2>Expiry exposure report</h2><p class="sub">CSV includes batch, warehouse, eligible packs, projected sold and unsold, acquisition cost and exposure. Filters above apply.</p><div class="drawerfoot"><button class="btn primary" data-act="export">${icon('download',16)} Download report</button></div></section>`}
 function settings(){return head('Demo settings','Manage this browser’s local demo state.','System')+`<section class="panel"><h2>Workspace configuration</h2><div class="listrow"><span>Workspace</span><b>Shree Pharma Distributors</b></div><div class="listrow"><span>Data source</span><b>Synthetic fixture</b></div><div class="listrow"><span>Storage</span><b>This browser only</b></div><div class="listrow"><span>Demo as-of date</span><b>${fmtDate(E.AS_OF)}</b></div><div class="drawerfoot"><button class="btn" data-act="reset">Reset local drafts</button></div></section>`}
-const tourSteps=['Supply chain','The distributor','The problem','The challenges','The approach','The outcome'];
+const tourSteps=['The pitch','Supply chain','The distributor','The problem','The challenges','The approach','The outcome'];
 let tourStep=0;
 function tourArt(step){
+ if(step===0)return pitchArt();
+ step-=1;
  if(step<2)return foundationArt(step);
  step-=2;
  const b=E.risk(E.batches[0]),o=E.best(b);
@@ -175,6 +177,8 @@ function tourArt(step){
  return svgStart+art+'</svg>';
 }
 function tourLessons(step){
+ if(step===0)return pitchLessons();
+ step-=1;
  if(step<2)return foundationLessons(step);
  step-=2;
  const lessons=[
@@ -285,6 +289,27 @@ function foundationLessons(step){
  ${chapters.map(([n,title,p,label,example])=>`<article class="lesson"><div class="lesson-title"><span class="note-number">${n}</span><h3>${title}</h3></div><p>${p}</p><aside class="worked-example"><b>${label}</b><p>${example}</p></aside></article>`).join('')}</div>
  <aside class="lesson-glossary"><div class="eyebrow">Plain-language glossary</div><h2>Terms in this chapter</h2><dl>${terms.map(([t,d])=>`<div><dt>${t}</dt><dd>${d}</dd></div>`).join('')}</dl></aside></div>`;
 }
+const pitchContent={
+ title:'Protect medicine stock before it expires.',
+ desc:'NextGen helps pharmaceutical distributors reduce losses from medicines that may expire before they can be sold. It analyses inventory by product, batch and warehouse, using expiry dates, available stock and expected demand to identify potential losses early. It compares transfers to warehouses with higher demand, shared shipments for eligible batches and supplier returns. Each option is assessed against transport costs, storage requirements, remaining shelf life and supplier terms. For example, if 700 packs worth ₹17,500 may remain unsold, moving 500 eligible packs for ₹600 could avoid ₹12,500 in inventory losses, giving a projected net benefit of ₹11,900. The goal is to protect working capital, reduce wastage and help distributors make informed decisions.',
+ art:'From risk to a decision',caption:'Illustrative example · projected benefit, not realised savings'
+};
+function pitchArt(){
+ const labels=[['1,000','packs in stock'],['700','at risk'],['500','packs moved'],['₹11,900','net benefit']];
+ return `<svg class="tour-diagram" viewBox="0 0 440 258" role="img" aria-label="Illustrative flow from 1,000 packs in stock to 700 at risk, 500 transferred and ₹11,900 projected net benefit">
+ <defs><pattern id="pitchdots" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".8" fill="#84a58e" opacity=".45"/></pattern></defs><rect width="440" height="258" fill="url(#pitchdots)"/>
+ ${labels.map(([v,l],i)=>{let x=10+(i%2)*217,y=15+Math.floor(i/2)*119;return `<g><rect x="${x}" y="${y}" width="202" height="100" rx="12" fill="${['#f6faed','#f8e4c5','#e5f1d9','#c6e4ce'][i]}" stroke="#b3cbb2"/><text x="${x+15}" y="${y+42}" font-family="Georgia,serif" font-size="29" fill="#254c38">${v}</text><text x="${x+15}" y="${y+67}" font-family="Segoe UI,Arial,sans-serif" font-size="13" fill="#4b6653">${l}</text></g>`}).join('')}
+ <path d="M212 65h15m-5-5 5 5-5 5M328 115v12m-5-5 5 5 5-5M212 184h15m-5-5 5 5-5 5" fill="none" stroke="#55866a" stroke-width="2"/></svg>`;
+}
+function pitchLessons(){
+ return `<div class="lesson-layout"><div class="lesson-reading"><div class="eyebrow">How the estimate works</div><h2>Where does expected demand come from?</h2>
+ <article class="lesson"><div class="lesson-title"><span class="note-number">01</span><h3>Start with customer orders</h3></div><p>The distributor’s order or billing records can show which product customers ordered, how many packs they requested and which warehouse served them. Analyse each product and warehouse separately. Orders can reveal demand that sales alone miss when stock was unavailable.</p>
+ <aside class="worked-example"><b>Example · Bengaluru</b><p>If customers ordered 300 packs of Paracetamol 500 mg over 30 days, the simple average is 300 ÷ 30 = 10 packs per day. If demand stays similar, the next 30 days could bring about 300 packs of orders.</p></aside></article>
+ <article class="lesson"><div class="lesson-title"><span class="note-number">02</span><h3>Allocate demand to batches</h3></div><p>A forecast estimates demand for a product at a warehouse. Eligible batches then share that demand, usually prioritising the earliest expiry under first expiry, first out (FEFO). Existing stock, incoming deliveries and customer shelf-life requirements also matter.</p>
+ <aside class="worked-example"><b>Example · Two batches</b><p>With 300 packs of expected demand, an earlier batch of 200 packs could supply 200 and a later batch could supply 100. Counting 300 against each batch would overstate demand.</p></aside></article>
+ <article class="lesson"><div class="lesson-title"><span class="note-number">03</span><h3>Check the assumptions</h3></div><p>Demand can change with recent trends, seasonality and confirmed orders. Compare forecasts with actual orders over time and account for stockouts. The current demo uses synthetic daily rates so visitors can inspect the calculations.</p></article></div>
+ <aside class="lesson-glossary"><div class="eyebrow">Pitch essentials</div><h2>Key terms</h2><dl><div><dt>Working capital</dt><dd>Money tied up in the distributor’s day-to-day operations, including inventory.</dd></div><div><dt>Write-off</dt><dd>An inventory loss recorded when stock value cannot be recovered.</dd></div><div><dt>Expected demand</dt><dd>An estimate of future customer orders for a product at a location.</dd></div><div><dt>Net benefit</dt><dd>Projected avoided loss or recovery less the additional cost of the action.</dd></div></dl></aside></div>`;
+}
 const foundationContent=[
  {eyebrow:'01 / Supply chain',title:'Who makes the medicine, and who supplies it?',desc:'A manufacturer makes and packages a medicine. A distributor buys eligible stock and supplies pharmacies or hospitals. Follow the journey to see where NextGen helps.',art:'From manufacturer to pharmacy',caption:'Simplified supply chain · authorized channels may vary'},
  {eyebrow:'02 / The distributor',title:'The distributor connects supply to local demand.',desc:'A distributor may store the same medicine in several warehouses. One location can have surplus stock while another receives more orders. NextGen helps compare the options for moving that stock.',art:'Two warehouses, one distributor',caption:'Synthetic example · Bengaluru and Mysuru'}
@@ -292,7 +317,7 @@ const foundationContent=[
 
 function tour(){
  const b=E.risk(E.batches[0]),o=E.best(E.batches[0]);
- const content=[...foundationContent,
+ const content=[pitchContent,...foundationContent,
  {eyebrow:'03 / The problem',title:'Medicine can expire while another warehouse needs it.',desc:'A distributor may hold more of a medicine than one location can sell before its last acceptable sale date. Meanwhile, another location may have demand for the same product.',art:'The inventory mismatch',caption:'A network view of the same product · synthetic example',points:[['01','Stock sits in one place','Bengaluru holds 1,000 packs of Paracetamol 500 mg.'],['02','Time limits sales','At 10 packs a day over 30 days, only 300 are likely to sell.'],['03','Value is exposed','The remaining 700 packs represent '+money(b.exposure)+' at acquisition cost.']]},
  {eyebrow:'04 / The challenges',title:'An expiry alert alone cannot tell you what to do.',desc:'A transfer can reduce waste only when the destination can sell the stock in time. The route, cost and supplier terms can change the answer.',art:'Three constraints to consider',caption:'Each decision needs evidence from multiple sources',points:[['01','Batch and shelf life','Check eligible packs, expiry and the last acceptable sale date.'],['02','Demand and capacity','Account for stock already at the destination and available shipment space.'],['03','Costs and returns','Compare freight and handling against supplier credit and return deadlines.']]},
  {eyebrow:'05 / The approach',title:'Compare feasible options before moving stock.',desc:'NextGen estimates the no-action outcome, then compares a scheduled shipment, third-party transport, dedicated transport and supplier return against the same baseline.',art:'A possible transfer',caption:'Illustrative route · subject to capacity and shelf-life checks',points:[['01','Estimate the baseline',num(b.unsold)+' packs may remain unsold, worth '+money(b.exposure)+'.'],['02','Check the destination','In this example, Mysuru can absorb 500 packs within the selling window.'],['03','Compare net benefit','The scheduled shipment has the highest projected net benefit under the demo assumptions.']]},
@@ -300,7 +325,7 @@ function tour(){
  ][tourStep];
  return `<section class="tour"><div class="tour-top"><div><div class="eyebrow">NextGen / Product tour</div><span class="tour-count">Chapter 0${tourStep+1} of 0${tourSteps.length}</span></div><button class="textbtn" data-act="tour-exit">Explore workspace ${icon('arrow',15)}</button></div>
  <nav class="tour-steps" aria-label="Tour chapters">${tourSteps.map((s,i)=>`<button class="${i===tourStep?'active':i<tourStep?'done':''}" data-step="${i}" ${i===tourStep?'aria-current="step"':''}><span>0${i+1}</span>${s}</button>`).join('')}</nav>
- <div class="tour-hero"><div class="tour-copy"><div class="eyebrow">${content.eyebrow}</div><h1>${content.title}</h1><p>${content.desc}</p></div>
+ <div class="tour-hero"><div class="tour-copy"><div class="eyebrow">0${tourStep+1} / ${tourSteps[tourStep]}</div><h1>${content.title}</h1><p>${content.desc}</p></div>
  <figure class="tour-figure"><div class="figure-label"><span class="brief-dot"></span> ${content.art}</div>${tourArt(tourStep)}<figcaption>${content.caption}</figcaption></figure></div>
  ${tourLessons(tourStep)}
  <div class="tour-footer"><button class="btn" data-act="tour-back" ${tourStep===0?'disabled':''}>Back</button><span>Interactive tour · Synthetic distributor data</span><button class="btn primary" data-act="${tourStep===tourSteps.length-1?'tour-exit':'tour-next'}">${tourStep===tourSteps.length-1?'Open expiry dashboard':'Next chapter'} ${icon('arrow',16)}</button></div></section>`;
