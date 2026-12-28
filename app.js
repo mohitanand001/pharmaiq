@@ -131,6 +131,76 @@ function tourArt(step){
  }
  return svgStart+art+'</svg>';
 }
+function tourLessons(step){
+ const lessons=[
+ [
+ ['01','Who is this for?',[
+ 'A pharmaceutical distributor buys medicines from approved suppliers, stores them in warehouses and supplies pharmacies or hospitals. One distributor may operate several warehouses. Each warehouse serves a different set of customers, so demand can vary considerably from one city to another.',
+ 'PharmaIQ is a decision-support demo for the distributor’s inventory team. It helps the team notice stock that may go unsold before it can be supplied to customers, and compare ways to reduce the potential loss.'
+ ],'Example · Shree Pharma Distributors','Imagine a distributor with warehouses in Bengaluru and Mysuru. Bengaluru has a large delivery of Paracetamol 500 mg. Mysuru has less stock and receives more orders for the same product. Moving some eligible packs could help, provided they arrive in time and can be sold there.'],
+ ['02','What does a batch mean?',[
+ 'A batch is an identifiable group of packs produced together and tracked with a batch number. Two batches of the same medicine can have different expiry dates. A product name alone is therefore insufficient for deciding which stock is at risk.',
+ 'A pack is the unit used in this demo’s calculations. In a real distributor’s system, a pack, strip and carton may mean different quantities. Those units must be converted consistently before comparing stock and demand.'
+ ],'Example · One product, two batches','A warehouse could hold 1,000 packs of batch PCM-042 and 400 packs of a later batch of the same product. The earlier batch may need attention first. The demo’s featured example uses one source batch to keep the calculation easy to inspect.'],
+ ['03','How does stock become a potential loss?',[
+ 'Expiry is the date printed for the product’s shelf life. Customers may require some shelf life to remain when they receive it. The last acceptable sale date can therefore be earlier than the printed expiry date. Here, the 30-day window already represents the days available for selling.',
+ 'Demand means the number of packs customers are expected to buy. A forecast is an estimate of future demand, based on assumptions or past observations. It is uncertain. This demo uses a simple daily rate, so the arithmetic remains visible.'
+ ],'Worked example · From packs to rupees','Bengaluru has 1,000 eligible packs. At 10 packs per day for 30 days, expected sales are 10 × 30 = 300 packs. That leaves 1,000 − 300 = 700 packs. At an acquisition cost of ₹25 per pack, projected exposure is 700 × ₹25 = ₹17,500. Exposure is the value at risk before any corrective action. An actual write-off happens only if stock is eventually recorded as a loss.']
+ ],
+ [
+ ['01','Is the stock eligible to move?',[
+ 'Physical stock is everything counted at a location. Eligible stock is the portion that can be supplied under the applicable conditions. Damaged, quarantined or expired packs must be excluded. Reserved packs may already be committed to customer orders and cannot simply be reassigned.',
+ 'Shelf life is the time a product remains within its labelled usable period. Storage requirements also matter. Some products need controlled temperatures during storage and transport. A route without the required conditions is unsuitable even when its quoted cost is low.'
+ ],'Example · A cheap route can be unusable','Suppose a shipment costs ₹600 but cannot maintain the required storage conditions. The team should rule it out. Likewise, a shipment arriving after the destination’s last acceptable sale date cannot recover the stock. The demo lets you change transit and compatibility assumptions in the comparison panel.'],
+ ['02','Will the destination actually need it?',[
+ 'Destination demand is the expected number of packs customers may buy at the receiving warehouse. Existing stock and incoming deliveries can already cover some of that demand. Counting all future sales as extra demand would exaggerate the benefit of a transfer.',
+ 'Capacity is how much a shipment can carry. Transit time is the time between dispatch and arrival. The selling window gets shorter while the stock travels. A practical decision checks all three before recommending a quantity.'
+ ],'Worked example · Demand after arrival','Mysuru is assumed to sell 25 packs per day. With 30 selling days and 2 days in transit, the simplified remaining demand is 25 × 28 = 700 packs. Reserving 100 packs for existing stock leaves room for up to 600 additional packs in this demo. A proposed 500-pack transfer fits that estimate and the scheduled shipment’s 600-pack capacity. Real planning would also model daily arrivals and competing batches.'],
+ ['03','What do transport and return terms change?',[
+ 'A scheduled shipment is a trip already planned. Adding stock may incur only extra loading, packaging and freight costs if space is available. Third-party logistics means paying an outside carrier. Dedicated transport means arranging a trip for the transfer itself.',
+ 'A supplier return sends eligible stock back to the supplier under agreed terms. The supplier may accept only certain batches, impose a deadline or issue a partial credit. A credit is an amount the supplier agrees to reimburse or offset against an invoice. Return fees and freight reduce its value.'
+ ],'Example · Compare like for like','For 500 packs valued at ₹25 each, full recovery is ₹12,500. A scheduled shipment costing ₹600 leaves ₹11,900 in projected net benefit. A supplier return with full credit and ₹1,000 in costs leaves ₹11,500. If the supplier offers only 50% credit, gross credit falls to ₹6,250 and net benefit to ₹5,250. Eligibility and actual acceptance still need verification.']
+ ],
+ [
+ ['01','Start with the no-action baseline',[
+ 'A baseline is the reference case used for comparison. Here it means leaving the stock where it is and estimating how much will remain unsold at the last sale date. Using the same baseline for every option makes the comparison easier to understand.',
+ 'The demo estimates sales with a daily demand rate. A production forecast could use historical orders, seasonality and stock availability. Sales recorded during a stockout may understate demand because customers could not buy the product. Such uncertainty should be visible.'
+ ],'Worked example · Baseline','Without a transfer, 300 of the 1,000 packs are expected to sell locally. The other 700 packs carry ₹17,500 of projected exposure. That figure is a forecast for this scenario, and the eventual write-off may differ.'],
+ ['02','Check feasibility before ranking',[
+ 'Feasible means an option can meet the relevant constraints. PharmaIQ checks the proposed quantity against source surplus, destination demand, transit time, capacity and storage compatibility. For returns, it checks the return window and credit assumptions.',
+ 'First expiry, first out (FEFO) means selecting the eligible batch with the earliest expiry first. When several batches share demand, a full planner must allocate that demand only once. This demo uses independent batch scenarios, so it does not reserve shared demand or shipment capacity across drafts.'
+ ],'Example · When to reject an option','If only 200 shipment spaces remain, a 500-pack transfer is ineligible. You can test a smaller quantity in the comparison panel. If the arrival is too late or the storage conditions are incompatible, the option is ineligible even when the estimated financial benefit looks attractive.'],
+ ['03','Compare recovery and costs',[
+ 'Gross recovery is the acquisition value of stock expected to avoid expiry, or the expected supplier credit for a return. Incremental cost is the additional expense caused by the action, such as freight, handling or return fees. Net potential benefit is gross recovery minus those costs.',
+ 'The team can adjust quantities, costs and assumptions in the comparison panel. A draft records a proposal for human review in this browser. Approval in the demo does not dispatch stock, place an order or contact a supplier.'
+ ],'Example · Select the best feasible option','The scheduled shipment projects ₹12,500 − ₹600 = ₹11,900. Third-party transport at ₹1,800 gives ₹10,700, while dedicated transport at ₹5,300 gives ₹7,200. A full-credit return costing ₹1,000 gives ₹11,500. Under these assumptions, the scheduled shipment ranks first. If all feasible options cost more than they recover, keeping the stock in place may be preferable.']
+ ],
+ [
+ ['01','Understand the projected savings',[
+ 'Avoided write-off is the value of stock that would otherwise be expected to expire unsold but is projected to sell after an intervention. The calculation uses acquisition cost in this demo. It does not include sales margin or claim that money has already been saved.',
+ 'Net potential benefit deducts the additional costs of the chosen action. These costs must be counted once. Comparing alternatives also requires the same time window and consistent valuation assumptions.'
+ ],'Worked example · The ₹11,900 calculation','If all 500 transferred packs sell, the avoided write-off is 500 × ₹25 = ₹12,500. Subtract the ₹600 scheduled-shipment cost to get ₹11,900 in projected net benefit. The ₹600 is an assumed incremental cost, and actual costs could differ.'],
+ ['02','What risk remains?',[
+ 'Residual exposure is the value still projected to go unsold after the action. A transfer does not automatically eliminate all risk. If the destination cannot sell the transferred packs, some exposure may simply move to another warehouse.',
+ 'The remaining stock exposure and the action’s cost are separate figures. Keeping them separate helps the team see both the operational risk and the financial trade-off.'
+ ],'Worked example · Remaining exposure','After moving 500 packs, Bengaluru has 500 left. With 300 expected local sales, 200 packs remain unsold. At ₹25 per pack, that is ₹5,000 of remaining stock exposure, assuming the transferred 500 packs sell in Mysuru. Including the ₹600 action cost gives ₹5,600 in remaining economic burden.'],
+ ['03','How should a distributor use the result?',[
+ 'The comparison is a decision aid. A manager should verify the stock record, destination orders, shipment space, storage conditions and supplier terms before approving a real action. The demo stores review drafts locally and never changes an ERP or warehouse system.',
+ 'To measure actual savings, compare later sales, expiry write-offs, freight invoices and confirmed supplier credits against a suitable baseline. Changes in demand or other interventions can affect the result. A pilot needs agreed measurement periods and comparable cohorts before attributing savings to PharmaIQ.'
+ ],'Example · Projection versus actual outcome','If only 400 of the 500 transferred packs sell, gross recovery would be 400 × ₹25 = ₹10,000. With the same ₹600 cost, net potential benefit would be ₹9,400. The remaining 100 transferred packs would still be at risk. This sensitivity is why the demo calls its figures projections.']
+ ]
+ ];
+ const terms=[
+ [['Distributor','A business that supplies medicines to pharmacies, hospitals or other authorized buyers.'],['SKU','A stock-keeping unit identifies a particular product and pack configuration.'],['Batch','A traceable group of packs with a batch number and expiry information.'],['Exposure','The estimated acquisition value of stock at risk before intervention.']],
+ [['Eligible stock','Stock that meets the applicable sale, reservation and storage rules.'],['Transit','Time spent moving stock between locations.'],['Shipment capacity','The remaining space available for additional packs.'],['Supplier credit','The value a supplier agrees to credit for an accepted return.']],
+ [['Baseline','The projected result if no corrective action is taken.'],['FEFO','First expiry, first out: prioritize eligible stock with the earliest expiry.'],['Feasibility','Whether an option meets the required constraints.'],['Incremental cost','The extra expense caused by the proposed action.']],
+ [['Gross recovery','Value recovered before deducting additional action costs.'],['Net benefit','Gross recovery minus incremental costs.'],['Residual exposure','Projected stock value still at risk after the action.'],['Realized savings','Measured results after execution and verification, using an agreed baseline.']]
+ ][step];
+ return `<div class="lesson-layout"><div class="lesson-reading"><div class="eyebrow">Chapter explained</div><h2>Understanding the decision</h2>
+ ${lessons[step].map(([n,title,paras,label,example])=>`<article class="lesson"><div class="lesson-title"><span class="note-number">${n}</span><h3>${title}</h3></div>${paras.map(p=>`<p>${p}</p>`).join('')}<aside class="worked-example"><b>${label}</b><p>${example}</p></aside></article>`).join('')}</div>
+ <aside class="lesson-glossary"><div class="eyebrow">Plain-language glossary</div><h2>Terms in this chapter</h2><dl>${terms.map(([term,definition])=>`<div><dt>${term}</dt><dd>${definition}</dd></div>`).join('')}</dl></aside></div>`;
+}
+
 function tour(){
  const b=E.risk(E.batches[0]),o=E.best(E.batches[0]);
  const content=[
@@ -143,7 +213,7 @@ function tour(){
  <nav class="tour-steps" aria-label="Tour chapters">${tourSteps.map((s,i)=>`<button class="${i===tourStep?'active':i<tourStep?'done':''}" data-step="${i}" ${i===tourStep?'aria-current="step"':''}><span>0${i+1}</span>${s}</button>`).join('')}</nav>
  <div class="tour-hero"><div class="tour-copy"><div class="eyebrow">${content.eyebrow}</div><h1>${content.title}</h1><p>${content.desc}</p></div>
  <figure class="tour-figure"><div class="figure-label"><span class="brief-dot"></span> ${content.art}</div>${tourArt(tourStep)}<figcaption>${content.caption}</figcaption></figure></div>
- <div class="tour-notes">${content.points.map(([n,t,d])=>`<article><span class="note-number">${n}</span><div><h3>${t}</h3><p>${d}</p></div></article>`).join('')}</div>
+ ${tourLessons(tourStep)}
  <div class="tour-footer"><button class="btn" data-act="tour-back" ${tourStep===0?'disabled':''}>Back</button><span>Interactive tour · Synthetic distributor data</span><button class="btn primary" data-act="${tourStep===3?'tour-exit':'tour-next'}">${tourStep===3?'Open expiry dashboard':'Next chapter'} ${icon('arrow',16)}</button></div></section>`;
 }
 function tourExit(){try{sessionStorage.setItem('pharmaiq-tour-seen','1')}catch{}go('Expiry intelligence')}
