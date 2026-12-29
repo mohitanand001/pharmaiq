@@ -113,3 +113,30 @@
 /* Seven chapter navigation */
 .tour-steps{grid-template-columns:repeat(7,minmax(0,1fr))}
 @media(max-width:1050px){.tour-steps{display:flex;overflow-x:auto;gap:7px}.tour-steps button{min-width:95px;flex:1 0 auto}}
+/* Interview preparation */
+.interview-guide{max-width:1040px;margin:0 auto}
+.interview-intro{padding:clamp(20px,4vw,42px);border:1px solid #c6dcc6;border-radius:20px;background:linear-gradient(120deg,#e8f2dc,#d4e9d5)}
+.interview-intro h1{font:500 clamp(34px,4.1vw,60px)/1.08 Georgia,serif;letter-spacing:-2px;color:#254337;margin:10px 0}
+.interview-intro p{max-width:720px;color:#425c4c;font-size:16px;line-height:1.65}
+.interview-count{display:inline-block;margin-top:14px;font-size:12px;font-weight:700;color:#31583d}
+.interview-tools{display:grid;gap:6px;margin:24px 0 12px;max-width:440px}
+.interview-tools label{font-size:13px;font-weight:700;color:var(--ink)}
+.topic-filters{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0 20px}
+.topic-chip{padding:7px 12px;border:1px solid var(--line);border-radius:20px;background:#fff;color:#466151;font-size:12px;font-weight:650}
+.topic-chip.chosen{background:var(--teal-dark);border-color:var(--teal-dark);color:white}
+.interview-list{display:grid;gap:8px}
+.interview-item{border:1px solid #d4dfd2;border-radius:13px;background:#fff;overflow:hidden}
+.interview-item[hidden],.interview-empty[hidden]{display:none}
+.interview-item summary{display:flex;align-items:center;gap:13px;cursor:pointer;list-style:none;padding:15px 17px}
+.interview-item summary::-webkit-details-marker{display:none}
+.question-number{font:500 22px Georgia,serif;color:#64836a;min-width:28px}
+.interview-item summary small,.interview-item summary strong{display:block}
+.interview-item summary small,.answer>span{font-size:10px;text-transform:uppercase;letter-spacing:1px;font-weight:750;color:#54735c}
+.interview-item summary strong{font-size:16px;color:#294635;margin-top:3px}
+.question-toggle{margin-left:auto;flex:none;width:18px;height:18px;position:relative}
+.question-toggle:before,.question-toggle:after{content:"";position:absolute;background:#52715b;left:3px;right:3px;top:8px;height:2px}
+.question-toggle:after{transform:rotate(90deg)}.interview-item[open] .question-toggle:after{display:none}
+.answer{margin:0 17px 16px 58px;padding:12px 15px;background:#edf5e8;border-radius:10px}
+.answer p,.interview-empty,.interview-foot{font-size:14px;line-height:1.65;color:#41584b}.answer p{margin-top:4px}
+.interview-foot{margin:16px 0;font-size:12px}
+@media(max-width:600px){.interview-item summary{padding:12px;gap:8px}.answer{margin:0 10px 10px}.interview-item summary strong{font-size:15px}}

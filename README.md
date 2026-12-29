@@ -9,6 +9,7 @@ Open `index.html` in a browser, or serve this directory with `python3 -m http.se
 ## Demo scope
 
 - Synthetic Shree Pharma Distributors data, with a fixed as-of date of 01 July 2026.
+- Open the Interview guide for 30 searchable questions and suggested answers across seven topics.
 - Start with a seven-chapter illustrated product tour covering the problem, challenges, approach and projected savings. Reopen it from the sidebar.
 - Filter by warehouse and expiry horizon, inspect batches and compare independent what-if scenarios.
 - Compare feasible options using adjustable financial, expiry, time, service and evidence weights. Scores and evidence assumptions are illustrative.
@@ -24,4 +25,4 @@ Run `node --test tests/*.test.js` with Node.js 22 or newer.
 
 ## GitHub Pages
 
-The workflow in `.github/workflows/pages.yml` tests and publishes only the four static application files on pushes to `main`. In repository **Settings → Pages**, set the source to **GitHub Actions** if it is not already selected. No secrets or backend are required.
+The workflow in `.github/workflows/pages.yml` tests and publishes only the static application files on pushes to `main`. In repository **Settings → Pages**, set the source to **GitHub Actions** if it is not already selected. No secrets or backend are required.

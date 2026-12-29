@@ -30,9 +30,10 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const money=n=>'₹'+Math.round(n).toLocaleString('en-IN');
 const num=n=>Number(n).toLocaleString('en-IN');
 const fmtDate=s=>new Date(s+'T12:00:00Z').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'});
-const pages=[['Start here',[['Product tour','spark']]],['Intelligence',[['Expiry intelligence','focus'],['Inventory','box'],['Warehouses','warehouse'],['Shipment planner','truck']]],['Workspace',[['Decision drafts','file'],['Reports','chart']]],['System',[['Settings','settings']]]];
+const pages=[['Start here',[['Product tour','spark'],['Interview guide','file']]],['Intelligence',[['Expiry intelligence','focus'],['Inventory','box'],['Warehouses','warehouse'],['Shipment planner','truck']]],['Workspace',[['Decision drafts','file'],['Reports','chart']]],['System',[['Settings','settings']]]];
 let cargoSelected=new Set(E.cargo.filter(c=>c.id!=='SIM-F').map(c=>c.id)),vehicleChoice='Auto',vehicleEdits={},plannerDetails=false;
 let priority='Balanced',weights={...E.priorityPresets.Balanced},optionChanges={},weightsOpen=false;
+let interviewCategory='All topics',interviewSearch='';
 let current='Product tour',warehouse='All warehouses',horizon=90,search='',sort='Exposure',menu=false,drawer=null,selected='scheduled',changes={},drafts=[];
 try{drafts=JSON.parse(localStorage.getItem('pharmaiq-drafts-v1'))||[]}catch{}
 try{if(sessionStorage.getItem('pharmaiq-tour-seen'))current='Expiry intelligence'}catch{}
@@ -332,7 +333,25 @@ function tour(){
 }
 function tourExit(){try{sessionStorage.setItem('pharmaiq-tour-seen','1')}catch{}go('Expiry intelligence')}
 
-function render(){let body=current==='Product tour'?tour():current==='Expiry intelligence'?dashboard():current==='Inventory'?inventory():current==='Warehouses'?warehouses():current==='Shipment planner'?shipmentPlanner():current==='Decision drafts'?draftPage():current==='Reports'?reports():settings();document.getElementById('app').innerHTML=`<div class="layout">${sidebar()}<main class="main">${topbar()}<div class="content">${body}</div></main></div>`}
+function interviewPage(){
+ const topics=['All topics',...new Set(interviewQuestions.map(q=>q[0]))];
+ return `<section class="interview-guide">
+ <div class="interview-intro"><div class="eyebrow">NextGen / Interview preparation</div><h1>Explain the solution with confidence.</h1><p>Practice explaining the business problem, the calculations and the decisions behind the demo. These sample answers are starting points for your own discussion.</p><span class="interview-count">${interviewQuestions.length} questions · ${topics.length-1} topics</span></div>
+ <div class="interview-tools"><label for="interview-search">Search questions and answers</label><input class="field" id="interview-search" type="search" placeholder="Try batch, demand or AI" value="${esc(interviewSearch)}"></div>
+ <div class="topic-filters" aria-label="Interview topics">${topics.map(t=>`<button class="topic-chip ${t===interviewCategory?'chosen':''}" data-topic="${esc(t)}" aria-pressed="${t===interviewCategory}">${esc(t)}</button>`).join('')}</div>
+ <div class="interview-list">${interviewQuestions.map(([topic,q,a],i)=>`<details class="interview-item" data-interview-topic="${esc(topic)}" data-interview-text="${esc((q+' '+a).toLowerCase())}" ${i===0?'open':''}><summary><span class="question-number">${String(i+1).padStart(2,'0')}</span><span><small>${esc(topic)}</small><strong>${esc(q)}</strong></span><span class="question-toggle" aria-hidden="true"></span></summary><div class="answer"><span>Suggested answer</span><p>${esc(a)}</p></div></details>`).join('')}</div>
+ <p id="interview-empty" class="interview-empty" hidden>No matching questions. Try another search or topic.</p>
+ <p class="interview-foot">Synthetic demo · Answers describe the proposed approach and its current limitations.</p></section>`;
+}
+function filterInterview(){
+ let count=0;
+ document.querySelectorAll('.interview-item').forEach(el=>{
+  const match=(interviewCategory==='All topics'||el.dataset.interviewTopic===interviewCategory)&&el.dataset.interviewText.includes(interviewSearch.trim().toLowerCase());
+  el.hidden=!match;if(match)count++;
+ });
+ const empty=document.getElementById('interview-empty');if(empty)empty.hidden=count>0;
+}
+function render(){let body=current==='Product tour'?tour():current==='Interview guide'?interviewPage():current==='Expiry intelligence'?dashboard():current==='Inventory'?inventory():current==='Warehouses'?warehouses():current==='Shipment planner'?shipmentPlanner():current==='Decision drafts'?draftPage():current==='Reports'?reports():settings();document.getElementById('app').innerHTML=`<div class="layout">${sidebar()}<main class="main">${topbar()}<div class="content">${body}</div></main></div>`;if(current==='Interview guide')filterInterview()}
 function openBatch(id){drawer={type:'batch',id};let b=E.batches.find(x=>x.id===id);if(!b)return close();selected=E.best(b).id;changes={};optionChanges={};priority='Balanced';weights={...E.priorityPresets.Balanced};weightsOpen=false;showDrawer()}
 function close(){drawer=null;document.getElementById('overlay').innerHTML='';document.body.style.overflow=''}
 function wrap(html,kind='drawer'){document.getElementById('overlay').innerHTML=`<div class="overlay"><section class="${kind}" role="dialog" aria-modal="true" aria-label="${kind==='drawer'?'Decision details':'Workspace dialog'}">${html}</section></div>`;document.body.style.overflow='hidden'}
@@ -384,6 +403,7 @@ document.addEventListener('click',e=>{
 let el=e.target.closest('button');if(!el){if(e.target.classList.contains('overlay'))close();return}
 let d=el.dataset;
 if(d.go)return go(d.go);
+if(d.topic){interviewCategory=d.topic;document.querySelectorAll('[data-topic]').forEach(b=>{let active=b.dataset.topic===d.topic;b.classList.toggle('chosen',active);b.setAttribute('aria-pressed',String(active))});filterInterview();return}
 if(d.vehicle){vehicleChoice=d.vehicle;render();return}
 if(d.step!==undefined){tourStep=Number(d.step);render();window.scrollTo(0,0);return}
 if(d.batch)return openBatch(d.batch);
@@ -416,6 +436,6 @@ else if(t.dataset.vkey==='available')ed.available=t.value==='true';
 else{let n=Number(t.value),k=t.dataset.vkey;if(t.value===''||!Number.isFinite(n)||n<0||(k==='days'&&(!Number.isInteger(n)||n<1||n>90))){toast('Enter a valid vehicle value.');render();return}ed[k]=n}
 vehicleEdits[id]=ed;render();return}
 if(t.id==='priority-preset'){priority=t.value;if(priority!=='Custom')weights={...E.priorityPresets[priority]};showDrawer()}else if(t.dataset.weight){weights={...weights,[t.dataset.weight]:Number(t.value)};priority='Custom';weightsOpen=true;showDrawer()}else if(t.id==='warehouse'){warehouse=t.value;render()}else if(t.id==='horizon'){horizon=Number(t.value);render()}else if(t.id==='sort'){sort=t.value;render()}else if(t.classList.contains('whatif')){let k=t.dataset.key;changes={...changes,[k]:t.type==='number'?(t.value===''?NaN:Number(t.value)):t.value==='true'};optionChanges[selected]=changes;showDrawer()}});
-document.addEventListener('input',e=>{if(e.target.id==='searchinput')searchResults(e.target.value);if(e.target.dataset.weight){let out=document.getElementById('weight-'+e.target.dataset.weight);if(out)out.textContent=e.target.value}});
+document.addEventListener('input',e=>{if(e.target.id==='interview-search'){interviewSearch=e.target.value;filterInterview()}if(e.target.id==='searchinput')searchResults(e.target.value);if(e.target.dataset.weight){let out=document.getElementById('weight-'+e.target.dataset.weight);if(out)out.textContent=e.target.value}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){close();if(menu){menu=false;render()}}if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();searchModal()}});
 render();
