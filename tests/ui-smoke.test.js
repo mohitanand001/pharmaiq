@@ -18,7 +18,7 @@ test('all pages and decision drawer render without a runtime error',()=>{
     assert.match(elements.app.innerHTML, new RegExp(page==='Inventory'?'Inventory register':page==='Warehouses'?'Warehouse network':page==='Settings'?'Demo settings':page));
   }
   vm.runInContext("current='Interview guide';render()",context);
-  assert.equal((elements.app.innerHTML.match(/class="interview-item"/g)||[]).length,30);
+  assert.equal((elements.app.innerHTML.match(/class="interview-item"/g)||[]).length,46);
   assert.match(elements.app.innerHTML,/Where does AI fit/);
   vm.runInContext("openBatch('PCM-042')",context);
   assert.match(elements.overlay.innerHTML,/11,900/);

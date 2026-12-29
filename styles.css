@@ -140,3 +140,11 @@
 .answer p,.interview-empty,.interview-foot{font-size:14px;line-height:1.65;color:#41584b}.answer p{margin-top:4px}
 .interview-foot{margin:16px 0;font-size:12px}
 @media(max-width:600px){.interview-item summary{padding:12px;gap:8px}.answer{margin:0 10px 10px}.interview-item summary strong{font-size:15px}}
+/* Numbered interview sections */
+.interview-section{display:grid;gap:8px;margin:8px 0 20px}
+.interview-section[hidden],.interview-item[hidden]{display:none}
+.interview-section h2{font:500 clamp(23px,2.6vw,34px)/1.2 Georgia,serif;letter-spacing:-.7px;color:#254337;border-bottom:1px solid #cbd9ca;padding:8px 0 11px}
+.interview-section h2 span{color:#64836a}
+.interview-item summary strong{margin-top:0}
+.interview-item .answer{margin-left:58px}
+@media(max-width:600px){.interview-item .answer{margin-left:10px}}

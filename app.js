@@ -334,20 +334,28 @@ function tour(){
 function tourExit(){try{sessionStorage.setItem('pharmaiq-tour-seen','1')}catch{}go('Expiry intelligence')}
 
 function interviewPage(){
- const topics=['All topics',...new Set(interviewQuestions.map(q=>q[0]))];
+ const topics=['All topics',...interviewSections.map(([title])=>title)];
+ const total=interviewSections.reduce((n,[,items])=>n+items.length,0);
+ let number=0;
  return `<section class="interview-guide">
- <div class="interview-intro"><div class="eyebrow">NextGen / Interview preparation</div><h1>Explain the solution with confidence.</h1><p>Practice explaining the business problem, the calculations and the decisions behind the demo. These sample answers are starting points for your own discussion.</p><span class="interview-count">${interviewQuestions.length} questions · ${topics.length-1} topics</span></div>
+ <div class="interview-intro"><div class="eyebrow">NextGen / Interview preparation</div><h1>Interview questions and answers</h1><p>Practice explaining your work, inventory decisions and the technology in simple words. Each question includes a suggested answer you can adapt to your own experience.</p><span class="interview-count">${total} questions · ${interviewSections.length} sections</span></div>
  <div class="interview-tools"><label for="interview-search">Search questions and answers</label><input class="field" id="interview-search" type="search" placeholder="Try batch, demand or AI" value="${esc(interviewSearch)}"></div>
  <div class="topic-filters" aria-label="Interview topics">${topics.map(t=>`<button class="topic-chip ${t===interviewCategory?'chosen':''}" data-topic="${esc(t)}" aria-pressed="${t===interviewCategory}">${esc(t)}</button>`).join('')}</div>
- <div class="interview-list">${interviewQuestions.map(([topic,q,a],i)=>`<details class="interview-item" data-interview-topic="${esc(topic)}" data-interview-text="${esc((q+' '+a).toLowerCase())}" ${i===0?'open':''}><summary><span class="question-number">${String(i+1).padStart(2,'0')}</span><span><small>${esc(topic)}</small><strong>${esc(q)}</strong></span><span class="question-toggle" aria-hidden="true"></span></summary><div class="answer"><span>Suggested answer</span><p>${esc(a)}</p></div></details>`).join('')}</div>
+ <div class="interview-list">${interviewSections.map(([title,items],sectionIndex)=>`<section class="interview-section"><h2><span>${sectionIndex+1}.</span> ${esc(title)}</h2>${items.map(([q,a])=>{
+ const n=++number;
+ return `<details class="interview-item" data-interview-topic="${esc(title)}" data-interview-text="${esc((q+' '+a).toLowerCase())}" open><summary><span class="question-number">${n}.</span><span><strong>${esc(q)}</strong></span><span class="question-toggle" aria-hidden="true"></span></summary><div class="answer"><span>Suggested answer</span><p>${esc(a)}</p></div></details>`;
+ }).join('')}</section>`).join('')}</div>
  <p id="interview-empty" class="interview-empty" hidden>No matching questions. Try another search or topic.</p>
- <p class="interview-foot">Synthetic demo · Answers describe the proposed approach and its current limitations.</p></section>`;
+ <p class="interview-foot">Synthetic demo · Adapt personal contributions and results to what you can verify.</p></section>`;
 }
 function filterInterview(){
  let count=0;
  document.querySelectorAll('.interview-item').forEach(el=>{
   const match=(interviewCategory==='All topics'||el.dataset.interviewTopic===interviewCategory)&&el.dataset.interviewText.includes(interviewSearch.trim().toLowerCase());
   el.hidden=!match;if(match)count++;
+ });
+ document.querySelectorAll('.interview-section').forEach(section=>{
+  section.hidden=![...section.querySelectorAll('.interview-item')].some(item=>!item.hidden);
  });
  const empty=document.getElementById('interview-empty');if(empty)empty.hidden=count>0;
 }
