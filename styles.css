@@ -148,3 +148,5 @@
 .interview-item summary strong{margin-top:0}
 .interview-item .answer{margin-left:58px}
 @media(max-width:600px){.interview-item .answer{margin-left:10px}}
+.interview-example{margin-top:10px;padding:10px 12px;border-left:3px solid #729b79;background:#f8fbf4;border-radius:0 8px 8px 0}
+.interview-example b{font-size:11px;letter-spacing:.5px;color:#31583d}
