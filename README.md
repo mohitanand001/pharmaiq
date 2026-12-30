@@ -9,6 +9,7 @@ Open `index.html` in a browser, or serve this directory with `python3 -m http.se
 ## Demo scope
 
 - Synthetic Shree Pharma Distributors data, with a fixed as-of date of 01 July 2026.
+- Download the [printable interview guide](output/pdf/nextgen-interview-guide.pdf) from the Interview guide page. Rebuild with `python3 scripts/build_interview_pdf.py` after editing the guide.
 - Open the Interview guide for 46 numbered questions with suggested answers and illustrative examples across seven sections.
 - Start with a seven-chapter illustrated product tour covering the problem, challenges, approach and projected savings. Reopen it from the sidebar.
 - Filter by warehouse and expiry horizon, inspect batches and compare independent what-if scenarios.

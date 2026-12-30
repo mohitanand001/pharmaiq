@@ -24,6 +24,8 @@ jobs:
         run: |
           mkdir public
           cp index.html styles.css engine.js app.js interview.js public/
+          mkdir -p public/output/pdf
+          cp output/pdf/nextgen-interview-guide.pdf public/output/pdf/
           touch public/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
