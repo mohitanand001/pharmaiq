@@ -6,7 +6,7 @@ const interviewSections = [
       [
         "What problem does NextGen solve?",
         "Pharmaceutical distributors can have excess stock approaching expiry in one warehouse while another warehouse has demand. NextGen compares feasible ways to reduce the expected loss, including transfers and supplier returns. It helps a manager see the evidence and trade-offs before making a decision.",
-        "A Bengaluru warehouse has 800 packs of one batch. It expects to sell 300 before the last acceptable sale date. Mysuru could absorb 500, so the team can compare a transfer with a return."
+        "A Bengaluru warehouse has 800 packs of one batch. It expects to sell 300 in time. The other 500 could go to waste. Mysuru could absorb 500, so the team can compare a transfer with a return."
       ],
       [
         "Who is a distributor and how is it different from a manufacturer?",
@@ -40,8 +40,8 @@ const interviewSections = [
       ],
       [
         "How do you decide which stock is at risk?",
-        "Estimate how much eligible stock will remain after expected demand up to the last acceptable sale date. Account for earlier-priority stock, reservations and relevant incoming supply in a production model. The demo uses simplified independent batch estimates, so competing batches can change the result.",
-        "With 800 eligible packs and expected sales of 300 before the sale deadline, 500 may remain. This assumes no earlier-priority stock or other demand commitments."
+        "Estimate how much eligible stock will remain after expected demand before the medicine expires, allowing time for customers to use it. Account for earlier-priority stock, reservations and relevant incoming supply in a production model. The demo uses simplified independent batch estimates, so competing batches can change the result.",
+        "With 800 usable packs and expected sales of 300 in time, 500 may remain. This assumes no earlier-priority stock or other demand commitments."
       ],
       [
         "What happens to expired or damaged stock?",
@@ -50,7 +50,7 @@ const interviewSections = [
       ],
       [
         "How is the net benefit calculated?",
-        "Compare the expected loss without action with the loss after the proposed action, then subtract incremental costs. If an action avoids ₹12,500 of projected loss and costs ₹600, its projected net benefit is ₹11,900. The estimate depends on saleability, demand and cost assumptions.",
+        "Compare the expected loss without action with the loss after the proposed action, then subtract incremental costs. If an action avoids ₹12,500 of projected loss and costs ₹600, its projected net benefit is ₹11,900. The estimate depends on whether stock can be sold, demand and cost assumptions.",
         "Avoiding ₹12,500 of projected loss at a cost of ₹600 gives ₹11,900. If only ₹5,000 is recoverable, the same cost leaves ₹4,400."
       ],
       [
@@ -61,7 +61,7 @@ const interviewSections = [
       [
         "Why use multiple decision dimensions?",
         "Money is important, alongside expiry reduction, service impact, time and confidence in the evidence. A weighted comparison lets a reviewer see how priorities affect the ranking. Hard eligibility rules remain mandatory regardless of the score.",
-        "Option A has ₹11,900 projected benefit but takes four days. Option B has ₹10,000 and takes one day. If the sale window closes in two days, A may be infeasible."
+        "Option A has ₹11,900 projected benefit but takes four days. Option B has ₹10,000 and takes one day. If the customers need the medicine within two days, A may be infeasible."
       ],
       [
         "Can the system guarantee the best network-wide decision?",
@@ -90,7 +90,7 @@ const interviewSections = [
       ],
       [
         "How do you calculate whether a destination can absorb a transfer?",
-        "Estimate demand before the last acceptable sale date, then subtract stock and inbound supply that will satisfy that demand. For example, demand of 700 packs with 200 already available leaves room for up to 500, subject to timing and capacity. Check the source’s own service needs too.",
+        "Estimate how many packs customers can use in time, then subtract stock and incoming deliveries that will cover that demand. For example, demand of 700 packs with 200 already available leaves room for up to 500, subject to timing and capacity. Check the source’s own service needs too.",
         "If expected demand is 700 packs and 200 eligible packs already cover it, up to 500 additional packs might be absorbed. Check arrival timing and incoming orders."
       ],
       [
@@ -130,7 +130,7 @@ const interviewSections = [
       ],
       [
         "Why use a scheduled shipment?",
-        "An existing trip may have spare qualified capacity, so the incremental cost can be lower than a dedicated trip. Confirm the departure time, arrival time, available space and handling cost. If the scheduled departure misses the sale window, another option may be preferable.",
+        "An existing trip may have spare qualified capacity, so the incremental cost can be lower than a dedicated trip. Confirm the departure time, arrival time, available space and handling cost. If the scheduled departure misses the time available to deliver and sell the medicine, another option may be preferable.",
         "An existing trip may cost an extra ₹600 to carry a batch, while a dedicated trip costs ₹2,000. The incremental difference is ₹1,400 if both options are feasible."
       ],
       [
@@ -161,7 +161,7 @@ const interviewSections = [
       [
         "What data would an LLM assistant need?",
         "It would need authorised access to relevant batch, warehouse, forecast and decision results, with clear dates and assumptions. For example, it could explain why one route was rejected using the recorded constraint. Production access should be scoped to the user and sensitive data minimised.",
-        "To explain batch B-042, the assistant might need its 800 packs, sale deadline, warehouse and calculated exposure. It should retrieve only records the user may access."
+        "To explain batch B-042, the assistant might need its warehouse, 800 packs, expiry date and estimated value at risk. It should retrieve only records the user may access."
       ],
       [
         "Can we run this demo without a backend?",
@@ -200,7 +200,7 @@ const interviewSections = [
       ],
       [
         "Could the system favour savings over patient safety?",
-        "Quality and safety constraints must be enforced before options are ranked. If storage conditions or saleability cannot be verified, exclude the option or request review. Financial scores cannot override those constraints.",
+        "Quality and safety constraints must be enforced before options are ranked. If the team cannot verify storage conditions or whether the stock can be sold, exclude the option or request review. Financial scores cannot override those constraints.",
         "A ₹12,000 projected benefit cannot make a batch with an unverified temperature excursion eligible. Request quality review before considering it."
       ],
       [
@@ -235,7 +235,7 @@ const interviewSections = [
       ],
       [
         "What would you build first for a real pilot?",
-        "Agree on valuation, saleability rules and data ownership with one distributor. Build a read-only batch-risk workflow with reconciled inputs and explainable transfer and return comparisons. Validate it with historical cases and measure outcomes with managers before expanding scope.",
+        "Agree on how to value stock, when it can be sold and who owns the data with one distributor. Build a read-only batch-risk workflow with reconciled inputs and explainable transfer and return comparisons. Validate it with historical cases and measure outcomes with managers before expanding scope.",
         "Start with one distributor and two warehouses. Review perhaps 50 historical batches with managers to check data quality and whether recommendations make sense."
       ],
       [
@@ -247,7 +247,7 @@ const interviewSections = [
   ]
 ];
 const interviewPitch = [
-  "Imagine a pharmaceutical distributor with 800 packs of a medicine in Bengaluru. Only 300 are likely to sell before the last acceptable sale date, leaving 500 at risk. Meanwhile, a warehouse in Mysuru may need that same medicine. Without a clear view of both locations, the distributor could face wasted stock in one place and a shortage in another.",
+  "Imagine a pharmaceutical distributor with 800 packs of a medicine in Bengaluru. Only 300 are likely to sell in time. The remaining 500 could go to waste. Meanwhile, a warehouse in Mysuru may need that same medicine. Without a clear view of both locations, the distributor could face wasted stock in one place and a shortage in another.",
   "NextGen helps managers analyse inventory at the batch and warehouse level. It brings together stock quantities, expiry dates, expected demand and supplier return terms. It compares options such as moving eligible stock, returning it to the supplier or taking no action, while checking transport conditions and timing.",
   "For example, if moving 500 packs could avoid ₹12,500 of loss and adds ₹600 in transport and handling costs, the projected net benefit is ₹11,900. That estimate depends on the destination selling the packs in time and the shipment meeting quality requirements. A manager can inspect the assumptions before deciding.",
   "The goal is to make inventory analysis accessible through everyday questions such as ‘Which batches are at risk?’ or ‘Why is this transfer recommended?’ The current demo uses synthetic data and frontend calculations. A future LLM could explain verified results conversationally, with authorised tools and human review."
