@@ -17,16 +17,6 @@ const interviewSections = [
         "What does a write-off mean here?",
         "A write-off is the accounting recognition that inventory has lost its recoverable value. If expired packs have a carrying value of ₹25 each and 500 packs cannot be recovered, the illustrative exposure is ₹12,500. Actual accounting treatment depends on the company’s valuation and recovery policies.",
         "At ₹25 per pack, 500 packs with no recoverable value represent ₹12,500. A write-off records that loss in the accounts."
-      ],
-      [
-        "Why can a profitable distributor still lose money on expiry?",
-        "A business can sell many packs overall while particular batches remain unsold in specific locations. Cash is tied up in that stock and expiry may eliminate its recoverable value. Looking at total sales alone can hide this local risk.",
-        "Suppose a distributor sells 9,500 of 10,000 packs. The remaining 500 packs can still create a ₹12,500 exposure at ₹25 each."
-      ],
-      [
-        "Give us the NextGen pitch in one minute.",
-        "NextGen helps pharmaceutical distributors identify stock likely to expire and compare ways to reduce the loss. It considers batches, expected demand, transport and supplier returns, then explains the projected trade-offs. The current website demonstrates this with synthetic data and browser calculations.",
-        "A manager compares a ₹600 transfer cost with ₹12,500 of avoidable loss. The projected net benefit is ₹11,900, subject to demand and eligibility."
       ]
     ]
   ],
@@ -149,11 +139,6 @@ const interviewSections = [
         "If a batch requires 2–8°C and no qualified vehicle is available, exclude the ordinary ₹600 trip. Review a qualified alternative or eligible return."
       ],
       [
-        "How do you decide which medicines can share a vehicle?",
-        "Check each product’s approved temperature range, segregation, packaging and handling needs. Group compatible batches only when qualified compartments and capacity are available. Record batch identities throughout the movement.",
-        "Two products may share an approved 2–8°C compartment if packaging and segregation rules permit. A third requiring different conditions needs its own qualified space."
-      ],
-      [
         "How would you compare one shared trip with separate trips?",
         "Calculate incremental freight and handling for the shared trip, including any compartment requirements, and compare it with the separate trips. Check whether each batch arrives in time and whether sharing displaces other cargo. The cheapest trip may be infeasible.",
         "Three separate trips costing ₹800 each total ₹2,400. A qualified shared trip costing ₹1,400 saves a projected ₹1,000 if timing and capacity are suitable."
@@ -182,11 +167,6 @@ const interviewSections = [
         "Can we run this demo without a backend?",
         "Yes. The published demo uses synthetic data and browser-side calculations, with local drafts. A simulated assistant could use the same data without a model key. A real hosted LLM integration would need secure server-side credentials and access controls.",
         "A browser can calculate 500 × ₹25 − ₹600 = ₹11,900 from synthetic data. A hosted model would require secure credentials and access controls."
-      ],
-      [
-        "Why use an LLM instead of searching a spreadsheet?",
-        "An LLM can interpret a question such as “Why is Bengaluru at risk?” and explain structured results in everyday language. A spreadsheet remains useful for inspecting records. The assistant should show the underlying evidence and ask for clarification when the question is ambiguous.",
-        "A manager asks “Which of my 12 warehouses has the most expiry exposure?” A tool can rank the 12 totals and the assistant can explain the result."
       ],
       [
         "What is retrieval-augmented generation?",
@@ -265,4 +245,10 @@ const interviewSections = [
       ]
     ]
   ]
+];
+const interviewPitch = [
+  "Imagine a pharmaceutical distributor with 800 packs of a medicine in Bengaluru. Only 300 are likely to sell before the last acceptable sale date, leaving 500 at risk. Meanwhile, a warehouse in Mysuru may need that same medicine. Without a clear view of both locations, the distributor could face wasted stock in one place and a shortage in another.",
+  "NextGen helps managers analyse inventory at the batch and warehouse level. It brings together stock quantities, expiry dates, expected demand and supplier return terms. It compares options such as moving eligible stock, returning it to the supplier or taking no action, while checking transport conditions and timing.",
+  "For example, if moving 500 packs could avoid ₹12,500 of loss and adds ₹600 in transport and handling costs, the projected net benefit is ₹11,900. That estimate depends on the destination selling the packs in time and the shipment meeting quality requirements. A manager can inspect the assumptions before deciding.",
+  "The goal is to make inventory analysis accessible through everyday questions such as ‘Which batches are at risk?’ or ‘Why is this transfer recommended?’ The current demo uses synthetic data and frontend calculations. A future LLM could explain verified results conversationally, with authorised tools and human review."
 ];

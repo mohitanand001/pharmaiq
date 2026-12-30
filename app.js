@@ -339,6 +339,7 @@ function interviewPage(){
  let number=0;
  return `<section class="interview-guide">
  <div class="interview-intro"><div class="eyebrow">NextGen / Interview preparation</div><h1>Interview questions and answers</h1><p>Practice explaining your work, inventory decisions and the technology in simple words. Each question includes a suggested answer you can adapt to your own experience.</p><span class="interview-count">${total} questions · ${interviewSections.length} sections</span><a class="pdf-download" href="./output/pdf/nextgen-interview-guide.pdf" download>Download PDF guide ↓</a></div>
+ <section class="interview-pitch"><div class="eyebrow">Opening pitch</div><h2>NextGen in four paragraphs</h2>${interviewPitch.map(p=>`<p>${esc(p)}</p>`).join('')}</section>
  <div class="interview-tools"><label for="interview-search">Search questions and answers</label><input class="field" id="interview-search" type="search" placeholder="Try batch, demand or AI" value="${esc(interviewSearch)}"></div>
  <div class="topic-filters" aria-label="Interview topics">${topics.map(t=>`<button class="topic-chip ${t===interviewCategory?'chosen':''}" data-topic="${esc(t)}" aria-pressed="${t===interviewCategory}">${esc(t)}</button>`).join('')}</div>
  <div class="interview-list">${interviewSections.map(([title,items],sectionIndex)=>`<section class="interview-section"><h2><span>${sectionIndex+1}.</span> ${esc(title)}</h2>${items.map(([q,a,example])=>{

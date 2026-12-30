@@ -14,7 +14,7 @@ from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, KeepTogether, CondPageBreak
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, KeepTogether, CondPageBreak, PageBreak
 
 ROOT = Path(__file__).resolve().parents[1]
 font_dir = Path(os.environ.get("NOTO_FONT_DIR", "/usr/share/fonts/truetype/noto"))
@@ -23,7 +23,9 @@ for name, file in [("Noto", "NotoSans-Regular.ttf"), ("NotoBold", "NotoSans-Bold
     pdfmetrics.registerFont(TTFont(name, str(font_dir / file)))
 
 source = (ROOT / "interview.js").read_text()
-sections = json.loads(source[source.index("["):].strip().removesuffix(";"))
+section_json, pitch_json = source.split("const interviewSections = ", 1)[1].split(";\nconst interviewPitch = ", 1)
+sections = json.loads(section_json)
+pitch = json.loads(pitch_json.strip().removesuffix(";"))
 green = colors.HexColor("#254337")
 muted = colors.HexColor("#52685a")
 accent = colors.HexColor("#39765a")
@@ -42,8 +44,13 @@ doc = SimpleDocTemplate(str(out), pagesize=A4, rightMargin=22*mm, leftMargin=22*
                         title="NextGen Interview Guide", author="NextGen")
 story = [
     Paragraph("NextGen interview guide", styles["title"]),
-    Paragraph("46 questions and suggested answers across seven sections. Examples and figures are illustrative. Adapt answers about personal experience and results to what you can verify.", styles["intro"]),
+    Paragraph("42 questions and suggested answers across seven sections. Examples and figures are illustrative. Adapt answers about personal experience and results to what you can verify.", styles["intro"]),
 ]
+story.append(Paragraph("Opening pitch", styles["section"]))
+for paragraph in pitch:
+    story.append(Paragraph(escape(paragraph), styles["answer"]))
+    story.append(Spacer(1, 10))
+story.append(PageBreak())
 number = 0
 for section_index, (title, items) in enumerate(sections, 1):
     story.append(CondPageBreak(165))

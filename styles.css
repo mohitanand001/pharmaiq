@@ -152,3 +152,7 @@
 .interview-example b{font-size:11px;letter-spacing:.5px;color:#31583d}
 .pdf-download{display:inline-block;margin:10px 0 0 12px;padding:8px 13px;border:1px solid #87ab8d;border-radius:9px;color:#254337;background:#f6fbf2;font-size:13px;font-weight:700;text-decoration:none}
 .pdf-download:hover{text-decoration:underline}
+.interview-pitch{margin:20px 0;padding:clamp(17px,3vw,28px);background:#f9fcf4;border:1px solid #cbd9ca;border-radius:16px}
+.interview-pitch h2{font:500 clamp(24px,2.6vw,34px)/1.2 Georgia,serif;color:#254337;letter-spacing:-.7px;margin:5px 0 13px}
+.interview-pitch p{font-size:15px;line-height:1.7;color:#41584b;max-width:850px;margin:0 0 12px}
+.interview-pitch p:last-child{margin-bottom:0}
